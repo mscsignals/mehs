@@ -91,6 +91,7 @@ body:not(.in) main{display:none}
 <button id="lb" style="background:var(--blue);color:#fff">Login</button><p id="lmsg" role="alert"></p></form></div>
 <main>
 <section id="form">
+<div id="idle" hidden style="background:#fff3cd;color:#5c4400;border:1px solid #e0c36a;border-radius:8px;padding:8px 12px;margin-bottom:8px;font-size:14px">You will be logged out in <b id="sec">60</b>s due to inactivity. <button id="stay" style="margin:0 0 0 6px;padding:4px 10px">Stay logged in</button></div>
 <div id="bar"><h1 style="margin:0">Quotation Maker</h1><span><span id="who"></span> <button id="out">Logout</button></span></div>
 <details open><summary>Customer</summary>
 <label>Quotation no.<input data-k="no"></label>
@@ -233,7 +234,7 @@ me=user;
 const r=await SB.from('admins').select('user_id').eq('user_id',user.id).maybeSingle();
 isAdmin=!!r.data;
 $('#who').textContent=user.email+(isAdmin?' (Admin)':'');
-document.body.classList.add('in');
+document.body.classList.add('in');lastAct=Date.now();touch();
 form();draw();loadHist();
 }
 async function loadHist(){
@@ -290,13 +291,31 @@ if(r.error){$('#lmsg').textContent='Wrong email or password.';return}
 $('#lmsg').textContent='';$('#lp').value='';
 lastSess=r.data.session;enter(r.data.user);
 };
-$('#out').onclick=async()=>{
-await SB.auth.signOut();
-try{localStorage.removeItem(KEY)}catch(e){}
-S=structuredClone(DEF);me=null;isAdmin=false;hist=[];
+async function doLogout(reason){
+try{await SB.auth.signOut()}catch(e){}
+try{localStorage.removeItem(KEY);localStorage.removeItem('lastActive')}catch(e){}
+S=structuredClone(DEF);me=null;isAdmin=false;hist=[];lastSess=null;
+$('#idle').hidden=true;
 document.body.classList.remove('in');form();
-};
-SB.auth.getSession().then(({data})=>{if(data.session)enter(data.session.user)});
+$('#lmsg').textContent=reason||'';
+}
+$('#out').onclick=()=>doLogout();
+const IDLE_MIN=15,LIMIT=IDLE_MIN*60000,WARN=60000;
+let lastAct=Date.now(),lastSaved=0;
+function touch(){lastAct=Date.now();if(lastAct-lastSaved>5000){lastSaved=lastAct;try{localStorage.setItem('lastActive',lastAct)}catch(e){}}}
+['click','keydown','touchstart','scroll','input','mousemove'].forEach(ev=>addEventListener(ev,touch,{passive:true,capture:true}));
+$('#stay').onclick=touch;
+setInterval(()=>{
+if(!me)return;
+const idle=Date.now()-lastAct;
+if(idle>=LIMIT){doLogout('You were logged out after '+IDLE_MIN+' minutes of inactivity.');return}
+if(idle>=LIMIT-WARN){$('#idle').hidden=false;$('#sec').textContent=Math.max(0,Math.ceil((LIMIT-idle)/1000))}else $('#idle').hidden=true;
+},3000);
+SB.auth.getSession().then(({data})=>{
+if(!data.session)return;
+let last=0;try{last=+localStorage.getItem('lastActive')||0}catch(e){}
+if(last&&Date.now()-last>LIMIT){doLogout('You were logged out after '+IDLE_MIN+' minutes of inactivity.');return}
+touch();enter(data.session.user)});
 </script>
 </body>
 </html>
