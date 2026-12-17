@@ -56,11 +56,33 @@ body:not(.in) main{display:none}
 .h b{display:block}
 .h small{opacity:.75;display:block}
 .h button{margin:6px 6px 0 0;padding:4px 10px}
+#login{position:relative;overflow:hidden;background:linear-gradient(135deg,#142a57,#2f5597,#4f86d6,#1b3d7a);background-size:300% 300%;animation:bgmove 16s ease infinite}
+.blob{position:absolute;border-radius:50%;background:rgba(255,255,255,.14);animation:floaty 14s ease-in-out infinite}
+.blob:nth-child(1){width:340px;height:340px;left:-90px;top:-80px}
+.blob:nth-child(2){width:220px;height:220px;right:8%;top:14%;animation-duration:11s;animation-delay:-4s}
+.blob:nth-child(3){width:420px;height:420px;right:-140px;bottom:-160px;animation-duration:17s;animation-delay:-8s}
+.blob:nth-child(4){width:150px;height:150px;left:12%;bottom:10%;animation-duration:9s;animation-delay:-2s}
+#login form{position:relative;z-index:1;background:#fff;color:#14213d;border:0;box-shadow:0 20px 60px rgba(0,0,0,.35);animation:rise .9s cubic-bezier(.2,.8,.2,1) both}
+#login form input{background:#fff;color:#14213d;border-color:#c3cede;transition:box-shadow .2s,border-color .2s}
+#login form input:focus{outline:0;border-color:#2f5597;box-shadow:0 0 0 3px rgba(47,85,151,.25)}
+#llogo{display:block;width:150px;max-height:70px;object-fit:contain;margin:0 auto 6px;animation:pop .9s .25s both}
+#login h1{text-align:center;animation:pop .9s .35s both}
+#login label{animation:pop .8s both}
+#login label:nth-of-type(1){animation-delay:.45s}#login label:nth-of-type(2){animation-delay:.55s}
+#lb{position:relative;overflow:hidden;margin-top:14px;animation:pop .8s .65s both;transition:transform .15s,box-shadow .2s}
+#lb:hover{transform:translateY(-2px);box-shadow:0 8px 18px rgba(47,85,151,.45)}
+#lb::after{content:"";position:absolute;top:0;left:-60%;width:40%;height:100%;background:linear-gradient(90deg,transparent,rgba(255,255,255,.45),transparent);transform:skewX(-20deg);animation:shine 3.6s 1.2s infinite}
+@keyframes bgmove{0%,100%{background-position:0 50%}50%{background-position:100% 50%}}
+@keyframes floaty{0%,100%{transform:translate(0,0) scale(1)}50%{transform:translate(30px,-40px) scale(1.08)}}
+@keyframes rise{from{opacity:0;transform:translateY(40px) scale(.95)}to{opacity:1;transform:none}}
+@keyframes pop{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+@keyframes shine{0%{left:-60%}35%,100%{left:130%}}
+@media (prefers-reduced-motion:reduce){#login,.blob,#login form,#llogo,#login h1,#login label,#lb,#lb::after{animation:none!important}}
 </style>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
 </head>
 <body>
-<div id="login"><form id="lf"><h1>Quotation Maker</h1>
+<div id="login"><i class="blob"></i><i class="blob"></i><i class="blob"></i><i class="blob"></i><form id="lf"><img id="llogo" alt="Mantra MEHS"><h1>Quotation Maker</h1>
 <label>Email<input id="le" type="email" autocomplete="username" required></label>
 <label>Password<div class="pw"><input id="lp" type="password" autocomplete="current-password" required><button type="button" id="eye" aria-label="Show password" aria-pressed="false">&#128065;</button></div></label>
 <button id="lb" style="background:var(--blue);color:#fff">Login</button><p id="lmsg" role="alert"></p></form></div>
@@ -87,6 +109,7 @@ body:not(.in) main{display:none}
 <input id="hq" placeholder="Search by number, customer or user" style="margin-top:8px">
 <div id="hl"></div><p id="hmsg"></p></details>
 <details><summary>Change password</summary>
+<label>Current password<input id="cp0" type="password" autocomplete="current-password"></label>
 <label>New password (8+ characters)<input id="np" type="password" autocomplete="new-password"></label>
 <label>Confirm new password<input id="np2" type="password" autocomplete="new-password"></label>
 <button id="cp">Update password</button><p id="pmsg" role="status" style="font-size:14px"></p></details>
@@ -190,8 +213,10 @@ fit();
 }
 addEventListener('resize',fit);
 form();draw();document.fonts?.ready.then(fit);
+$('#llogo').src=LOGO;
 const SB=supabase.createClient('https://bhadgkjpwhhxogvsoqqq.supabase.co','sb_publishable_IcLC-km_EJ-tA21PPxFOsg_7iyBs9Wq');
-let me=null,isAdmin=false,hist=[];
+let me=null,isAdmin=false,hist=[],lastSess=null;
+async function ensure(){const {data}=await SB.auth.getSession();if(!data.session&&lastSess)await SB.auth.setSession({access_token:lastSess.access_token,refresh_token:lastSess.refresh_token})}
 const totalOf=s=>{const t=s.items.reduce((a,it)=>a+money(it.q*it.s)+money(it.q*it.v),0);return t+Math.round(t*s.gst/100)};
 async function enter(user){
 me=user;
@@ -202,6 +227,7 @@ document.body.classList.add('in');
 form();draw();loadHist();
 }
 async function loadHist(){
+await ensure();
 $('#hmsg').textContent='';
 const r=await SB.from('quotes').select('id,owner,data,created_at').order('created_at',{ascending:false}).limit(500);
 if(r.error){$('#hmsg').textContent='Could not load history.';return}
@@ -213,6 +239,7 @@ const rows=hist.filter(h=>!q||JSON.stringify([h.data.no,h.data.to,h.data.by,h.da
 $('#hl').innerHTML=rows.length?rows.map(h=>`<div class="h"><b>${esc(h.data.no||'(no number)')} - ${esc(h.data.to||'')}</b><small>Rs ${money(h.data.total||0).toLocaleString('en-IN')} | ${new Date(h.created_at).toLocaleString('en-GB')}${isAdmin?' | by '+esc(h.data.by||''):''}</small><button data-open="${h.id}">Open</button>${isAdmin?`<button data-del="${h.id}">Delete</button>`:''}</div>`).join(''):'<p style="font-size:14px">No quotations saved yet.</p>';
 }
 async function saveQuote(){
+await ensure();
 const payload={S:Object.assign({},S,{logo:''}),no:S.no,to:S.to,total:totalOf(S),by:me&&me.email};
 const r=await SB.from('quotes').insert({data:payload});
 $('#msg').textContent=r.error?'PDF is ready, but it could not be saved to History.':'PDF is ready and saved to History.';
@@ -223,9 +250,14 @@ $('#cp').onclick=async()=>{
 const a=$('#np').value,m=$('#pmsg');
 if(a.length<8){m.textContent='Password must be at least 8 characters.';return}
 if(a!==$('#np2').value){m.textContent='Passwords do not match.';return}
+const cur=$('#cp0').value;if(!cur){m.textContent='Enter your current password.';return}
+m.textContent='Updating...';
+const lg=await SB.auth.signInWithPassword({email:me.email,password:cur});
+if(lg.error){m.textContent='Current password is wrong.';return}
+lastSess=lg.data.session;await ensure();
 const r=await SB.auth.updateUser({password:a});
 if(r.error){m.textContent='Could not update: '+r.error.message;return}
-$('#np').value=$('#np2').value='';m.textContent='Password updated. Use it from the next login.';
+$('#cp0').value=$('#np').value=$('#np2').value='';m.textContent='Password updated. Use it from the next login.';
 };
 let delArmed=null;
 $('#hl').onclick=async e=>{
@@ -243,7 +275,7 @@ e.preventDefault();$('#lmsg').textContent='Checking...';
 const r=await SB.auth.signInWithPassword({email:$('#le').value.trim(),password:$('#lp').value});
 if(r.error){$('#lmsg').textContent='Wrong email or password.';return}
 $('#lmsg').textContent='';$('#lp').value='';
-enter(r.data.user);
+lastSess=r.data.session;enter(r.data.user);
 };
 $('#out').onclick=async()=>{
 await SB.auth.signOut();
