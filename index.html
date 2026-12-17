@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Quotation Maker</title>
+<script>try{var t=localStorage.getItem("theme")||"light";if(t!=="auto")document.documentElement.setAttribute("data-theme",t)}catch(e){document.documentElement.setAttribute("data-theme","light")}</script>
 <meta name="claude:search" content="A quotation generator: fill in customer, items, rates and terms, see a live AMC proposal preview with GST totals, and download it as a PDF.">
 <link href="https://fonts.googleapis.com/css2?family=Carlito:wght@400;700&display=swap" rel="stylesheet">
 <style>
@@ -18,7 +19,7 @@ h1{margin:0 0 8px;font-size:24px}
 details{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:10px 12px;margin-bottom:10px}
 summary{font-weight:700;cursor:pointer}
 label{display:block;margin-top:8px;font-size:14px}
-input,textarea{width:100%;font:inherit;padding:8px;border:1px solid var(--line);border-radius:5px;background:var(--card);color:var(--ink)}
+input,textarea,select{width:100%;font:inherit;padding:8px;border:1px solid var(--line);border-radius:5px;background:var(--card);color:var(--ink)}
 .two{display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px}
 .item{border-bottom:1px solid var(--line);padding-bottom:10px}
 button{font:inherit;font-weight:700;padding:9px 14px;border-radius:6px;border:1px solid var(--blue);background:var(--card);color:var(--ink);cursor:pointer;margin-top:8px}
@@ -112,6 +113,9 @@ body:not(.in) main{display:none}
 <details open><summary>History</summary>
 <input id="hq" placeholder="Search by number, customer or user" style="margin-top:8px">
 <div id="hl"></div><p id="hmsg"></p></details>
+<details><summary>Settings</summary>
+<label>Theme<select id="theme"><option value="light">Light</option><option value="dark">Dark</option><option value="auto">Auto (follow phone)</option></select></label>
+</details>
 <details><summary>Change password</summary>
 <label>Current password<input id="cp0" type="password" autocomplete="current-password"></label>
 <label>New password (8+ characters)<input id="np" type="password" autocomplete="new-password"></label>
@@ -250,6 +254,9 @@ $('#msg').textContent=r.error?'PDF is ready, but it could not be saved to Histor
 if(!r.error)loadHist();
 }
 $('#hq').oninput=showHist;
+try{$('#theme').value=localStorage.getItem('theme')||'light'}catch(e){}
+$('#theme').onchange=e=>{const v=e.target.value;try{localStorage.setItem('theme',v)}catch(x){}
+if(v==='auto')document.documentElement.removeAttribute('data-theme');else document.documentElement.setAttribute('data-theme',v)};
 $('#cp').onclick=async()=>{
 const a=$('#np').value,m=$('#pmsg');
 if(a.length<8){m.textContent='Password must be at least 8 characters.';return}
