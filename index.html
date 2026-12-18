@@ -90,14 +90,13 @@ body:not(.in) main{display:none}
 @keyframes shine{0%{left:-60%}35%,100%{left:130%}}
 @media (prefers-reduced-motion:reduce){#login,.blob,#login form,#llogo,#login h1,#login label,#lb,#lb::after{animation:none!important}}
 </style>
-<script src="https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit" async defer></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
 </head>
 <body>
 <div id="login"><i class="blob"></i><i class="blob"></i><i class="blob"></i><i class="blob"></i><form id="lf"><img id="llogo" alt="Mantra MEHS"><h1>Quotation Maker</h1>
 <label>Email<input id="le" type="email" autocomplete="username" required></label>
 <label>Password<div class="pw"><input id="lp" type="password" autocomplete="current-password" required><button type="button" id="eye" aria-label="Show password" aria-pressed="false"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8S1 12 1 12z"/><circle cx="12" cy="12" r="3"/></svg></button></div></label>
-<div id="cf" style="margin-top:12px;display:flex;justify-content:center"></div>
+<label>Captcha<div style="display:flex;gap:8px;align-items:center;margin-top:4px"><canvas id="capc" width="160" height="48" style="border:1px solid #c3cede;border-radius:6px;max-width:100%" aria-label="Captcha image"></canvas><button type="button" id="capr" aria-label="New captcha" title="New captcha" style="width:auto;margin:0;padding:6px 10px;background:#e8eef8;color:#14213d;border:1px solid #c3cede">&#8635;</button></div><input id="capi" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="5" placeholder="Type the characters shown" required style="margin-top:8px"></label>
 <button id="lb" style="background:var(--blue);color:#fff">Login</button><p id="lmsg" role="alert"></p></form></div>
 <main>
 <section id="form">
@@ -251,12 +250,20 @@ addEventListener('resize',fit);
 form();draw();document.fonts?.ready.then(draw);
 $('#llogo').src=LOGO;
 const EYE='<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8S1 12 1 12z"/><circle cx="12" cy="12" r="3"/></svg>',SLASH='<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"/><line x1="1" y1="1" x2="23" y2="23"/></svg>';
-// CAPTCHA (Cloudflare Turnstile). Paste your Turnstile SITE key below to turn it on; leave '' to keep login without captcha.
-const TS_KEY='';
-let tsId=null,tsTok='';
-function tsInit(n){if(!TS_KEY)return;if(window.turnstile){if(tsId===null)tsId=turnstile.render('#cf',{sitekey:TS_KEY,callback:t=>{tsTok=t},'expired-callback':()=>{tsTok=''},'error-callback':()=>{tsTok=''}})}else if((n||0)<50)setTimeout(()=>tsInit((n||0)+1),200)}
-function tsReset(){tsTok='';try{if(tsId!==null)turnstile.reset(tsId)}catch(e){}}
-tsInit();
+// Simple alphanumeric captcha (drawn on a canvas)
+let capCode='';
+const rnd=n=>{const a=new Uint32Array(1);crypto.getRandomValues(a);return a[0]%n};
+function capNew(){
+const cv=$('#capc');if(!cv)return;const x=cv.getContext('2d'),W=cv.width,H=cv.height,set='ABCDEFGHJKLMNPQRSTUVWXYZabcdefghjkmnpqrstuvwxyz23456789';
+capCode='';for(let i=0;i<5;i++)capCode+=set[rnd(set.length)];
+x.fillStyle='#eef3fb';x.fillRect(0,0,W,H);
+for(let i=0;i<7;i++){x.strokeStyle='hsl('+rnd(360)+',45%,55%)';x.lineWidth=1+rnd(2);x.beginPath();x.moveTo(rnd(W),rnd(H));x.bezierCurveTo(rnd(W),rnd(H),rnd(W),rnd(H),rnd(W),rnd(H));x.stroke()}
+for(let i=0;i<60;i++){x.fillStyle='hsl('+rnd(360)+',40%,50%)';x.fillRect(rnd(W),rnd(H),2,2)}
+x.textBaseline='middle';
+for(let i=0;i<5;i++){x.save();x.translate(18+i*28+rnd(6),H/2+rnd(10)-5);x.rotate((rnd(50)-25)*Math.PI/180);x.font='bold '+(26+rnd(8))+'px Arial, sans-serif';x.fillStyle='hsl('+rnd(360)+',60%,28%)';x.fillText(capCode[i],0,0);x.restore()}
+for(let i=0;i<3;i++){x.strokeStyle='rgba(20,33,61,.55)';x.lineWidth=1.5;x.beginPath();x.moveTo(0,rnd(H));x.lineTo(W,rnd(H));x.stroke()}
+$('#capi').value='';
+}
 const SB=supabase.createClient('https://bhadgkjpwhhxogvsoqqq.supabase.co','sb_publishable_IcLC-km_EJ-tA21PPxFOsg_7iyBs9Wq');
 let me=null,isAdmin=false,hist=[],lastSess=null;
 let sel=new Set(),shown=[],busy=false;
@@ -354,17 +361,16 @@ delArmed=null;
 const r=await SB.from('quotes').delete().eq('id',d).select();
 if(r.error||!r.data.length)$('#hmsg').textContent='Could not delete.';else loadHist();
 }};
+$('#capr').onclick=capNew;capNew();
 $('#eye').onclick=()=>{const p=$('#lp'),show=p.type==='password';p.type=show?'text':'password';$('#eye').innerHTML=show?SLASH:EYE;$('#eye').setAttribute('aria-label',show?'Hide password':'Show password');$('#eye').setAttribute('aria-pressed',show)};
 $('#lf').onsubmit=async e=>{
 e.preventDefault();
-if(TS_KEY&&!tsTok){$('#lmsg').textContent='Please complete the captcha.';return}
+if($('#capi').value.trim().toLowerCase()!==capCode.toLowerCase()){$('#lmsg').textContent='Wrong captcha. Please try again.';capNew();return}
 $('#lmsg').textContent='Checking...';
 const cred={email:$('#le').value.trim(),password:$('#lp').value};
-if(TS_KEY)cred.options={captchaToken:tsTok};
 const r=await SB.auth.signInWithPassword(cred);
-if(TS_KEY)tsReset();
-if(r.error){$('#lmsg').textContent=/captcha/i.test(r.error.message||'')?'Captcha failed. Please try again.':'Wrong email or password.';return}
-$('#lmsg').textContent='';$('#lp').value='';
+if(r.error){$('#lmsg').textContent='Wrong email or password.';capNew();return}
+$('#lmsg').textContent='';$('#lp').value='';capNew();
 lastSess=r.data.session;enter(r.data.user);
 };
 async function doLogout(reason){
@@ -373,7 +379,7 @@ try{localStorage.removeItem(KEY);localStorage.removeItem('lastActive')}catch(e){
 S=structuredClone(DEF);me=null;isAdmin=false;hist=[];sel.clear();lastSess=null;
 $('#idle').hidden=true;
 document.body.classList.remove('in');form();
-$('#lmsg').textContent=reason||'';
+$('#lmsg').textContent=reason||'';capNew();
 }
 $('#out').onclick=()=>doLogout();
 const IDLE_MIN=15,LIMIT=IDLE_MIN*60000,WARN=60000;
