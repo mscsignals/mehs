@@ -202,8 +202,8 @@ need[1]=Math.max(90,W[1]-extra);
 sh.querySelectorAll('col').forEach((col,i)=>col.style.width=need[i]+'px')}
 function fit(){const v=$('#view'),wide=matchMedia('(min-width:800px)').matches,h=$('#sheet').offsetHeight;
 v.style.height='';v.style.width='';
-const m=$('main').clientWidth,k=wide?Math.min((m-60-Math.min(420,m*.4))/822,2):Math.min(1,v.clientWidth/822);
-if(wide)v.style.width=822*k+16+'px';
+const m=$('main').clientWidth;let k=wide?Math.min((m-60-Math.min(420,m*.4))/822,2):Math.min(1,v.clientWidth/822);
+if(wide){v.style.width=822*k+16+'px';k=Math.min(k,Math.floor((v.clientWidth-2)/822*1000)/1000)}
 $('#scale').style.transform=`scale(${k})`;$('#scale').style.marginLeft=Math.max(0,(v.clientWidth-822*k)/2)+'px';
 if(!wide)v.style.height=h*k+'px'}
 $('#form').addEventListener('input',e=>{const t=e.target;if(t.dataset.k)S[t.dataset.k]=t.value;else if(t.dataset.f)S.items[t.closest('.item').dataset.i][t.dataset.f]=t.value;else return;draw()});
