@@ -44,6 +44,9 @@ button{font:inherit;font-weight:700;padding:9px 14px;border-radius:6px;border:1p
 .sheet .box{padding:6px 5px;line-height:19px}
 .sheet .pad{padding:6px 5px;line-height:19px}
 .sheet .tc{font-weight:700;height:28px}
+.sheet tr.it{height:42px}
+.sheet.t1 td,.sheet.t1 th{height:27px}.sheet.t1 tr.it{height:37px}.sheet.t1 .pad{padding-top:5px;padding-bottom:5px}
+.sheet.t2 td,.sheet.t2 th{height:24px}.sheet.t2 tr.it{height:32px}.sheet.t2 .pad{padding-top:3px;padding-bottom:3px}
 .co{color:#0070c0;font-size:13px;font-weight:700;margin:0}
 .web{color:#0070c0;font-size:13px;font-weight:700}
 .sheet img{width:190px;max-height:80px;object-fit:contain}
@@ -191,7 +194,7 @@ $('#tot').textContent=`Amount: ₹${money(total).toLocaleString('en-IN')} | GST:
 const W=[40,310,38,40,58,58,58,66,98,56],cols='<colgroup>'+W.map(w=>`<col style="width:${w}px">`).join('')+'</colgroup>';
 const row=(a,c='')=>`<tr class="${c}">${a}</tr>`,blank=row('<td></td>'.repeat(10));
 const full=(t,c='')=>row(`<td colspan="10" class="${c}">${t}</td>`);
-const mk=L=>L.map((it,i)=>{const a=money(it.q*it.s),b=money(it.q*it.v);return row(`<td class="c">${i+1}</td><td>${esc(it.d)}</td><td class="c num" data-c="2">${esc(String(it.q))}</td><td class="c">Nos</td>`+[+it.s,a,+it.v,b,a+b].map((n,j)=>`<td data-c="${j+4}" class="num ${n?'r':'c'}">${j<4&&n?money(n).toLocaleString('en-IN',{minimumFractionDigits:2,maximumFractionDigits:2}):f(n)}</td>`).join('')+`<td>${esc(it.r)}</td>`).replace('<tr','<tr style="height:42px"')}).join('');
+const mk=L=>L.map((it,i)=>{const a=money(it.q*it.s),b=money(it.q*it.v);return row(`<td class="c">${i+1}</td><td>${esc(it.d)}</td><td class="c num" data-c="2">${esc(String(it.q))}</td><td class="c">Nos</td>`+[+it.s,a,+it.v,b,a+b].map((n,j)=>`<td data-c="${j+4}" class="num ${n?'r':'c'}">${j<4&&n?money(n).toLocaleString('en-IN',{minimumFractionDigits:2,maximumFractionDigits:2}):f(n)}</td>`).join('')+`<td>${esc(it.r)}</td>`).replace('<tr class="">','<tr class="it">')}).join('');
 const items=mk(S.items);
 const second=S.more.map(m=>row('<td colspan="10" class="c">'+esc(m.title)+'</td>','b sh')+mk(m.items)+blank).join('');
 const sum=(l,v,c)=>row(`<td colspan="8" class="r">${l}</td><td class="r num" data-c="8">${money(v).toLocaleString('en-IN')}</td><td></td>`,c);
@@ -265,7 +268,11 @@ msg.textContent='PDF is ready.';saveQuote();
 // draws the preview as real PDF text and lines (sharp at any zoom)
 function drawVector(pdf){
 const sheet=$('#sheet');$('#scale').style.transform='none';
-const o=sheet.getBoundingClientRect(),k=189.7/o.width,H=267.6/k;let off=0;
+const k=189.7/sheet.getBoundingClientRect().width,H=267.6/k;let off=0;
+// auto-fit: if the content spills a little onto a 2nd page, tighten row heights (2 levels) so it fits on one page
+sheet.classList.remove('t1','t2');
+if(sheet.getBoundingClientRect().height>H+.5){for(const l of ['t1','t2']){sheet.classList.remove('t1','t2');sheet.classList.add(l);if(sheet.getBoundingClientRect().height<=H+.5)break;sheet.classList.remove(l)}}
+const o=sheet.getBoundingClientRect();
 const box=r=>[11+(r.left-o.left)*k,14.7+(r.top-o.top-off)*k,r.width*k,r.height*k],rgb=c=>c.match(/[\d.]+/g).map(Number);
 // split into pages at row boundaries (headings, header rows and totals stay with the row after them)
 const rows=[...sheet.querySelectorAll('tr')],units=[],blocks=[],pageOf=new Map(),tops=[0];
@@ -291,6 +298,7 @@ pdf.setFont('Carlito',parseInt(cs.fontWeight)>=600?'bold':'normal');pdf.setFontS
 const put=(a,b)=>{range.setStart(n,a);range.setEnd(n,b);const r=range.getClientRects();if(r.length>1&&b-a>1){for(let i=a;i<b;i++)put(i,i+1);return}if(!r.length)return;const [x,y,,ht]=box(r[0]);pdf.text(n.data.slice(a,b),x,y+ht/2,{baseline:'middle'})};
 for(const m of n.data.matchAll(/\S+/g))put(m.index,m.index+m[0].length);
 }}
+sheet.classList.remove('t1','t2');
 fit();
 }
 addEventListener('resize',fit);
