@@ -193,7 +193,7 @@ const row=(a,c='')=>`<tr class="${c}">${a}</tr>`,blank=row('<td></td>'.repeat(10
 const full=(t,c='')=>row(`<td colspan="10" class="${c}">${t}</td>`);
 const mk=L=>L.map((it,i)=>{const a=money(it.q*it.s),b=money(it.q*it.v);return row(`<td class="c">${i+1}</td><td>${esc(it.d)}</td><td class="c num" data-c="2">${esc(String(it.q))}</td><td class="c">Nos</td>`+[+it.s,a,+it.v,b,a+b].map((n,j)=>`<td data-c="${j+4}" class="num ${n?'r':'c'}">${j<4&&n?money(n).toLocaleString('en-IN',{minimumFractionDigits:2,maximumFractionDigits:2}):f(n)}</td>`).join('')+`<td>${esc(it.r)}</td>`).replace('<tr','<tr style="height:42px"')}).join('');
 const items=mk(S.items);
-const second=S.more.map(m=>row('<td colspan="10" class="c">'+esc(m.title)+'</td>','b')+mk(m.items)+blank).join('');
+const second=S.more.map(m=>row('<td colspan="10" class="c">'+esc(m.title)+'</td>','b sh')+mk(m.items)+blank).join('');
 const sum=(l,v,c)=>row(`<td colspan="8" class="r">${l}</td><td class="r num" data-c="8">${money(v).toLocaleString('en-IN')}</td><td></td>`,c);
 const lines=S.info.split('\n'),web=lines.pop();
 const toTxt=/^\s*m\/?s\b/i.test(S.to)?esc(S.to):'<b>M/S</b> '+esc(S.to);
@@ -203,14 +203,14 @@ $('#sheet').innerHTML=`<table>${cols}
 <tr><th colspan="7" class="l q">Quotation No : ${esc(S.no)}</th><th colspan="3" class="l q">Date: ${dateText(S.date)}</th></tr>
 ${full(`<b>To,</b><br>${toTxt}<br><b>Address:</b> ${esc(S.addr)}<br><b>Contact Person:</b> ${esc(S.person)}<br><b>Contact No/ Email ID:</b> ${esc(S.contact)}`,'pad')}
 ${full(introH,'pad')}
-${row('<td colspan="10" class="c">'+esc(S.title)+'</td>','b')}
+${row('<td colspan="10" class="c">'+esc(S.title)+'</td>','b sh')}
 <tr><th rowspan="2">Sr.No</th><th rowspan="2" class="l">Description</th><th rowspan="2">Qty</th><th rowspan="2">UOM</th><th colspan="2">Supply</th><th colspan="2">Service</th><th>Supply + Service</th><th rowspan="2">Remarks</th></tr>
 <tr><th>Unit Rate</th><th>Amount</th><th>Unit Rate</th><th>Amount</th><th>Total Amount</th></tr>
 ${items}
 ${blank}
 ${second}
-${sum('',total,'b')}${sum('GST '+esc(S.gst)+'%',gst,'g')}${sum('Grand Total After Taxes',total+gst,'b')}
-${full('<b>Terms &amp; Conditions :</b>','pad')}
+${sum('',total,'b sh')}${sum('GST '+esc(S.gst)+'%',gst,'g sh')}${sum('Grand Total After Taxes',total+gst,'b')}
+${row('<td colspan="10" class="pad"><b>Terms &amp; Conditions :</b></td>','sh')}
 ${S.terms.split('\n').filter(t=>t.trim()).map((t,i)=>row(`<td class="c">${i+1}</td><td colspan="9" class="pad" style="padding-top:3px;padding-bottom:3px;line-height:17px">${esc(t)}</td>`)).join('')}
 ${full('')}
 ${full('Looking forward to serve you.<br>Best Regards,<br><br>From, '+esc(S.co)+'<br>BU : '+esc(S.bu),'box n')}</table>`;
@@ -265,18 +265,32 @@ msg.textContent='PDF is ready.';saveQuote();
 // draws the preview as real PDF text and lines (sharp at any zoom)
 function drawVector(pdf){
 const sheet=$('#sheet');$('#scale').style.transform='none';
-const o=sheet.getBoundingClientRect(),k=Math.min(189.7/o.width,267.6/o.height);
-const box=r=>[11+(r.left-o.left)*k,14.7+(r.top-o.top)*k,r.width*k,r.height*k],rgb=c=>c.match(/[\d.]+/g).map(Number);
+const o=sheet.getBoundingClientRect(),k=189.7/o.width,H=267.6/k;let off=0;
+const box=r=>[11+(r.left-o.left)*k,14.7+(r.top-o.top-off)*k,r.width*k,r.height*k],rgb=c=>c.match(/[\d.]+/g).map(Number);
+// split into pages at row boundaries (headings, header rows and totals stay with the row after them)
+const rows=[...sheet.querySelectorAll('tr')],units=[],blocks=[],pageOf=new Map(),tops=[0];
+const rt=r=>r.getBoundingClientRect().top-o.top,rb=r=>r.getBoundingClientRect().bottom-o.top;
+for(let i=0;i<rows.length;i++){const r=rows[i],two=!!r.querySelector('[rowspan]');units.push({rs:two?[r,rows[++i]]:[r],kwn:two||r.classList.contains('sh')})}
+for(let i=0;i<units.length;i++){const b=[units[i]];while(units[i].kwn&&i+1<units.length){i++;b.push(units[i])}blocks.push(b)}
+let pg=0,top=0;
+blocks.forEach(b=>{const rs=b.flatMap(u=>u.rs.filter(Boolean)),bt=rt(rs[0]),bb=rb(rs[rs.length-1]);
+if(bb-top>H&&bt>top){pg++;top=bt;tops.push(top)}
+rs.forEach(r=>pageOf.set(r,pg))});
 pdf.setDrawColor(0);pdf.setLineWidth(.18);
-sheet.querySelectorAll('td,th').forEach(c=>{const bg=rgb(getComputedStyle(c).backgroundColor);if(bg[3]!==0){pdf.setFillColor(bg[0],bg[1],bg[2]);pdf.rect(...box(c.getBoundingClientRect()),'FD')}else pdf.rect(...box(c.getBoundingClientRect()),'S')});
-sheet.querySelectorAll('img').forEach(i=>pdf.addImage(i.src,'PNG',...box(i.getBoundingClientRect())));
-const walk=document.createTreeWalker(sheet,NodeFilter.SHOW_TEXT),range=document.createRange();
+const range=document.createRange();
+for(let p=0;p<tops.length;p++){
+if(p)pdf.addPage();off=tops[p];
+const here=el=>pageOf.get(el.closest('tr'))===p;
+sheet.querySelectorAll('td,th').forEach(c=>{if(!here(c))return;const bg=rgb(getComputedStyle(c).backgroundColor);if(bg[3]!==0){pdf.setFillColor(bg[0],bg[1],bg[2]);pdf.rect(...box(c.getBoundingClientRect()),'FD')}else pdf.rect(...box(c.getBoundingClientRect()),'S')});
+sheet.querySelectorAll('img').forEach(i=>{if(here(i))pdf.addImage(i.src,'PNG',...box(i.getBoundingClientRect()))});
+const walk=document.createTreeWalker(sheet,NodeFilter.SHOW_TEXT);
 for(let n;(n=walk.nextNode());){
+if(!here(n.parentElement))continue;
 const cs=getComputedStyle(n.parentElement),c=rgb(cs.color);
 pdf.setFont('Carlito',parseInt(cs.fontWeight)>=600?'bold':'normal');pdf.setFontSize(parseFloat(cs.fontSize)*k*72/25.4);pdf.setTextColor(c[0],c[1],c[2]);
 const put=(a,b)=>{range.setStart(n,a);range.setEnd(n,b);const r=range.getClientRects();if(r.length>1&&b-a>1){for(let i=a;i<b;i++)put(i,i+1);return}if(!r.length)return;const [x,y,,ht]=box(r[0]);pdf.text(n.data.slice(a,b),x,y+ht/2,{baseline:'middle'})};
 for(const m of n.data.matchAll(/\S+/g))put(m.index,m.index+m[0].length);
-}
+}}
 fit();
 }
 addEventListener('resize',fit);
