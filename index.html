@@ -470,7 +470,7 @@ const d=h.data,imp=!!d.imported;
 const when=imp&&d.date?new Date(d.date).toLocaleDateString('en-GB'):new Date(h.created_at).toLocaleString('en-GB');
 const amt=imp&&!d.total?'amount n/a':'Rs '+money(d.total||0).toLocaleString('en-IN');
 const can=isAdmin||(me&&h.owner===me.id);
-return `<div class="h"><label style="display:flex;gap:8px;margin:0"><input type="checkbox" data-sel="${h.id}" ${sel.has(String(h.id))?'checked':''} style="width:auto;margin-top:3px"><span><b>${d.label?'"'+esc(d.label)+'" | ':''}${esc(d.no||'(no number)')} - ${esc(d.to||'')}${imp?'<span class="tag">Old</span>':''}</b><small>${amt} | ${when}${!grouped&&d.group?' | Group: '+esc(d.group):''}${isAdmin?' | by '+esc(d.by||''):''}${imp&&!d.file?' | record only, no file':''}</small></span></label>${imp?`<button data-oo="${h.id}">Open</button>${d.file?`<button data-vf="${h.id}">View file</button><button data-pdf="${h.id}">Download file</button>`:''}`:`<button data-open="${h.id}">Open</button><button data-pdf="${h.id}">Download PDF</button>${d.origFile?`<button data-vf="${h.id}">Original file</button>`:''}`}${can?`<button data-grp="${h.id}">Group</button>`:''}${isAdmin?`<button data-del="${h.id}">Delete</button>`:''}</div>`}
+return `<div class="h"><label style="display:flex;gap:8px;margin:0"><input type="checkbox" data-sel="${h.id}" ${sel.has(String(h.id))?'checked':''} style="width:auto;margin-top:3px"><span><b>${d.label?'"'+esc(d.label)+'" | ':''}${esc(d.no||'(no number)')} - ${esc(d.to||'')}${imp?'<span class="tag">Old</span>':''}</b><small>${amt} | ${when}${!grouped&&d.group?' | Group: '+esc(d.group):''}${isAdmin?' | by '+esc(d.by||''):''}${imp&&!d.file?' | record only, no file':''}</small></span></label>${imp?`<button data-oo="${h.id}">Open</button>${d.file?`<button data-pdf="${h.id}">Download file</button>`:''}`:`<button data-open="${h.id}">Open</button><button data-pdf="${h.id}">Download PDF</button>${d.origFile?`<button data-of="${h.id}">Original file</button>`:''}`}${can?`<button data-grp="${h.id}">Group</button>`:''}${isAdmin?`<button data-del="${h.id}">Delete</button>`:''}</div>`}
 function showHist(){setTimeout(updSel,0);
 const q=$('#hq').value.trim().toLowerCase();
 const rows=hist.filter(h=>!q||JSON.stringify([h.data.label,h.data.S&&h.data.S.label,h.data.no,h.data.to,h.data.by,h.data.S&&h.data.S.person,h.data.group,h.data.file&&h.data.file.name]).toLowerCase().includes(q));
@@ -533,19 +533,101 @@ h.data=data;exitEdit();showHist();m.textContent='Changes saved.';
 }catch(e){m.textContent='Could not save: '+e.message}
 $('#up_btn').disabled=false;
 }
-function openOld(id){
-const h=hist.find(x=>String(x.id)===String(id));if(!h)return;const d=h.data;
+function parseQuotePdf(pages){
+const lines=[];
+pages.forEach((its,pi)=>{
+let cur=null;
+its.filter(i=>i.s.trim()).sort((a,b)=>b.y-a.y||a.x-b.x).forEach(i=>{
+if(cur&&Math.abs(cur.y-i.y)<=2.5)cur.its.push(i);else{cur={pi,y:i.y,its:[i]};lines.push(cur)}})});
+lines.forEach(l=>{l.its.sort((a,b)=>a.x-b.x);let t='';l.its.forEach((i,k)=>{const p=l.its[k-1];t+=(p&&(i.x-(p.x+p.w)>1.2||(/[\d,.%-]$/.test(p.s.trim())&&/^[\d-]/.test(i.s.trim())&&i.x-(p.x+p.w)>-0.5))?' ':'')+i.s});l.t=t.replace(/\s+/g,' ').trim();l.gy=l.pi*100000-l.y;l.x0=l.its[0].x});
+const HV=/^(Sr\.?\s*No(\s+Description)?|Description|Qty|UOM|Supply|Service|Supply\s*\+\s*Service|Remarks|Unit\s*Rate|Amount|Total\s*Amount)$/i;
+const isHdr=l=>l.its.every(i=>HV.test(i.s.trim()));
+const start=lines.findIndex(l=>/^Quotation No/i.test(l.t));
+if(start<0)return null;
+const R={},num=x=>x==='-'?'':String(parseFloat(String(x).replace(/,/g,''))||'');
+for(const i of lines[start].its){let m;if(m=i.s.match(/Quotation No\s*:?\s*(.*)$/i))R.no=m[1].trim();else if(m=i.s.match(/^Date\s*:?\s*(.*)$/i)){const d=m[1].match(/(\d+)\w*\s+([A-Za-z]{3})\w*\s+(\d{4})/);if(d){const mo='jan feb mar apr may jun jul aug sep oct nov dec'.split(' ').indexOf(d[2].toLowerCase());if(mo>=0)R.date=d[3]+'-'+String(mo+1).padStart(2,'0')+'-'+String(+d[1]).padStart(2,'0')}}}
+const rowRe=/^(\d+)\s+(.*?)\s*(\d+(?:\.\d+)?)\s+([A-Za-z.]+)\s+(-|[\d,]+(?:\.\d+)?)\s+(-|[\d,]+(?:\.\d+)?)\s+(-|[\d,]+(?:\.\d+)?)\s+(-|[\d,]+(?:\.\d+)?)\s+(-|[\d,]+(?:\.\d+)?)(?:\s+(.*))?$/;
+let phase='to',lastKey=null,intro=[],sections=[],rows=[],frags=[],tnums=[],tfrags=[],terms=false;
+const sec=()=>{if(!sections.length)sections.push({title:null,rows:[]});return sections[sections.length-1]};
+for(let k=start+1;k<lines.length;k++){
+const l=lines[k],t=l.t;
+if(/^(Looking forward|Best Regards)/i.test(t))break;
+if(terms){
+const f=l.its[0];
+if(/^\d+$/.test(f.s.trim())&&f.x<56&&+f.s.trim()===tnums.length+1){tnums.push({gy:l.gy});const rest=l.its.slice(1).map(i=>i.s).join(' ').replace(/\s+/g,' ').trim();if(rest)tfrags.push({gy:l.gy,t:rest})}
+else if(tnums.length)tfrags.push({gy:l.gy,t});
+continue}
+if(/^Terms\s*(&|and)\s*Conditions/i.test(t)){terms=true;continue}
+if(/^Dear\b/i.test(t)){phase='intro';intro.push(t);continue}
+if(phase==='to'){
+let m;
+if(/^To,?$/i.test(t))continue;
+if(m=t.match(/^M\/S\s*(.*)$/i)){R.to=m[1];lastKey='to'}
+else if(m=t.match(/^Address\s*:\s*(.*)$/i)){R.addr=m[1];lastKey='addr'}
+else if(m=t.match(/^Contact Person\s*:\s*(.*)$/i)){R.person=m[1];lastKey='person'}
+else if(m=t.match(/^Contact No.*?:\s*(.*)$/i)){R.contact=m[1];lastKey='contact'}
+else if(lastKey)R[lastKey]=(R[lastKey]+' '+t).trim();
+continue}
+if(isHdr(l)){phase='table';continue}
+const g=t.match(/^GST\s*(\d+(?:\.\d+)?)\s*%/i);
+if(g){R.gst=+g[1];phase='totals';continue}
+if(phase==='totals'||/^Grand Total/i.test(t))continue;
+const m=l.x0<120&&t.match(rowRe);
+if(m&&phase!=='intro'){phase='table';sec().rows.push({gy:l.gy,d:m[2].trim(),q:m[3],s:num(m[5]),v:num(m[7])});rows.push(sec().rows[sec().rows.length-1]);continue}
+if(l.its.length===1&&l.x0>150&&!/^[\d,.\-]+$/.test(t)){
+phase='table';
+if(sections.length===1&&sections[0].title===null&&!sections[0].rows.length)sections[0].title=t;else sections.push({title:t,rows:[]});
+continue}
+if(phase==='intro'){intro.push(t);continue}
+if(phase==='table'&&l.x0<=150)frags.push({gy:l.gy,t});
+}
+// attach wrapped description lines to the nearest row
+const parts=new Map();rows.forEach(r=>parts.set(r,r.d?[{gy:r.gy,t:r.d}]:[]));
+frags.forEach(f=>{let best=null,bd=31;rows.forEach(r=>{const d=Math.abs(r.gy-f.gy);if(d<bd){bd=d;best=r}});if(best)parts.get(best).push(f)});
+rows.forEach(r=>{r.d=parts.get(r).sort((a,b)=>a.gy-b.gy).map(p=>p.t).join(' ').trim()});
+const mkItems=rs=>{const it=rs.filter(r=>r.d||r.s||r.v).map(r=>({d:r.d,q:parseFloat(r.q)||1,s:r.s,v:r.v}));return it.length?it:[{d:'',q:1,s:'',v:''}]};
+if(!sections.length&&!tnums.length&&R.gst==null)return null;
+if(sections.length){R.title=sections[0].title||undefined;R.items=mkItems(sections[0].rows);R.more=sections.slice(1).map(s=>({title:s.title||'',items:mkItems(s.rows)}))}
+if(intro.length)R.intro=intro.join('\n');
+if(tnums.length){const tp=tnums.map(n=>[]);tfrags.forEach(f=>{let b=-1,bd=31;tnums.forEach((n,i)=>{const d=Math.abs(n.gy-f.gy);if(d<bd){bd=d;b=i}});if(b>=0)tp[b].push(f)});
+R.terms=tp.map(a=>a.sort((x,y)=>x.gy-y.gy).map(p=>p.t).join(' ').trim()).filter(Boolean)}
+return R}
+
+let pdfjsP=null;
+function loadPdfJs(){if(window.pdfjsLib)return Promise.resolve();
+return pdfjsP||(pdfjsP=new Promise((ok,no)=>{const sc=document.createElement('script');sc.src='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js';
+sc.onload=()=>{pdfjsLib.GlobalWorkerOptions.workerSrc='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';ok()};
+sc.onerror=()=>{pdfjsP=null;no(new Error('pdf.js'))};document.head.appendChild(sc)}))}
+async function readQuotePdf(blob){
+await loadPdfJs();
+const doc=await pdfjsLib.getDocument({data:new Uint8Array(await blob.arrayBuffer())}).promise,pages=[];
+for(let p=1;p<=doc.numPages;p++){const tc=await (await doc.getPage(p)).getTextContent();pages.push(tc.items.map(i=>({s:i.str,x:i.transform[4],y:i.transform[5],w:i.width})))}
+return parseQuotePdf(pages)}
+async function openOld(id){
+const h=hist.find(x=>String(x.id)===String(id));if(!h)return;const d=h.data,m=$('#msg');
 S=migrate(Object.assign(structuredClone(DEF),{label:d.label||'',no:d.no||'',to:d.to||'',group:d.group||'',date:d.date||DEF.date}));
 srcOld=h.id;form();draw();
-$('#msg').textContent='Old quotation loaded into the form'+(d.total?' (its old total was Rs '+money(d.total).toLocaleString('en-IN')+')':'')+'. Fill the items and download the PDF; it will replace this old record in History (the original file stays attached).';
 try{window.scrollTo({top:0,behavior:'smooth'})}catch(e){}
+const tail=' Check everything, then download the PDF. It will replace this old record in History (the original file stays attached).';
+if(!d.file){m.textContent='Old quotation loaded into the form.'+tail;return}
+if(!/\.pdf$/i.test(d.file.name||'')){m.textContent='Details loaded, but only PDF files can be read into the form. Fill the items yourself.'+tail;return}
+m.textContent='Reading the old PDF...';
+let P=null;
+try{const f=await histFile(h);P=await readQuotePdf(f.data)}catch(e){}
+if(srcOld!==h.id)return;
+if(!P){m.textContent='Details loaded, but the items could not be read from this PDF. Fill them yourself.'+tail;return}
+const n=x=>String(x).replace(/\s+/g,'').toLowerCase(),o={};
+['no','to','addr','person','contact','date','title','items','more'].forEach(k=>{if(P[k]&&(!Array.isArray(P[k])||P[k].length||k==='more'))o[k]=P[k]});
+if(P.gst!=null)o.gst=P.gst;
+if(P.intro&&n(P.intro)!==n(DEF.intro))o.intro=P.intro;
+if(P.terms&&P.terms.length){const dt=DEF.terms.split('\n');o.terms=P.terms.map(t=>dt.find(x=>n(x)===n(t))||t).join('\n')}
+S=migrate(Object.assign(S,o));form();draw();
+const t=totalOf(S);
+m.textContent='Old quotation read from its PDF.'+(d.total&&Math.abs(t-d.total)>1?' Warning: the total here is Rs '+money(t).toLocaleString('en-IN')+' but the old record says Rs '+money(d.total).toLocaleString('en-IN')+'. Please check the items.':'')+tail;
 }
-function viewFile(id){
-const h=hist.find(x=>String(x.id)===String(id));const fl=h&&(h.data.file||h.data.origFile);if(!fl)return;
-const w=window.open('about:blank','_blank');
-(async()=>{try{await ensure();const r=await SB.storage.from(BUCKET).createSignedUrl(fl.path,300);if(r.error)throw r.error;
-if(w)w.location.href=r.data.signedUrl;else{const x=await histFile({data:{file:fl}});await saveFile(x.name,x.data)}}
-catch(e){if(w)w.close();$('#hmsg').textContent='Could not open the file.'}})();
+async function dlOrig(id){
+const h=hist.find(x=>String(x.id)===String(id)),f=h&&h.data.origFile;if(!f)return;
+try{const x=await histFile({data:{file:f}});await saveFile(x.name,x.data)}catch(e){$('#hmsg').textContent='Could not download the file.'}
 }
 $('#up_btn').onclick=async()=>{
 const m=$('#up_msg'),files=[...$('#up_file').files],one=files.length<=1;
@@ -607,8 +689,8 @@ $('#cp0').value=$('#np').value=$('#np2').value='';m.textContent='Password update
 };
 let delArmed=null;
 $('#hl').onclick=async e=>{
-const o=e.target.dataset.open,d=e.target.dataset.del,pd=e.target.dataset.pdf,gp=e.target.dataset.grp,vf=e.target.dataset.vf,oo=e.target.dataset.oo;
-if(vf)viewFile(vf);
+const o=e.target.dataset.open,d=e.target.dataset.del,pd=e.target.dataset.pdf,gp=e.target.dataset.grp,of=e.target.dataset.of,oo=e.target.dataset.oo;
+if(of)dlOrig(of);
 if(oo)openOld(oo);
 if(gp)setGroup(gp);
 if(pd)dlHist([pd]);
