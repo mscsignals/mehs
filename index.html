@@ -311,7 +311,7 @@ rmArmed=null;S.more.splice(k,1);if(!S.more.length&&S.title==='Hardware Proposal'
 $('#addsec').onclick=()=>{if(!S.more.length&&S.title==='AMC Proposal')S.title='Hardware Proposal';
 S.more.push({title:S.more.length?'Proposal '+(S.more.length+2):'AMC Proposal',items:[BL()]});form();draw()};
 $('#add').onclick=()=>{S.items.push({d:'',q:1,s:'',v:''});form();draw()};
-let armed;$('#reset').onclick=e=>{if(!armed){armed=1;e.target.textContent='Sure? Tap again';return}armed=0;e.target.textContent='Reset all';S=structuredClone(DEF);form();draw()};
+let armed;$('#reset').onclick=e=>{if(!armed){armed=1;e.target.textContent='Sure? Tap again';return}armed=0;e.target.textContent='Reset all';S=structuredClone(DEF);srcOld=null;form();draw()};
 let downloads=null;window.claude?.use('downloads').then(d=>downloads=d);
 $('#dl').onclick=async()=>{
 const msg=$('#msg');msg.textContent='Creating PDF…';
@@ -440,7 +440,7 @@ const r=await SB.from('quotes').select('id,owner,data,created_at').order('create
 if(r.error){$('#hmsg').textContent='Could not load history.';return}
 hist=r.data;showHist();
 }
-const BUCKET='quote-files',openG=new Set();
+const BUCKET='quote-files',openG=new Set();let srcOld=null;
 function groupsList(){try{return [...new Set(hist.map(GKEY).filter(g=>g!=='Ungrouped'))].sort((a,b)=>a.localeCompare(b,undefined,{sensitivity:'base'}))}catch(e){return []}}
 function gpFill(sel,val,inp){if(!sel)return;const gs=groupsList();if(val&&val!=='__new'&&!gs.includes(val))gs.push(val);
 sel.innerHTML='<option value="">No group (use client name)</option>'+gs.map(g=>`<option value="${esc(g)}">${esc(g)}</option>`).join('')+'<option value="__new">+ New group...</option>';
@@ -470,7 +470,7 @@ const d=h.data,imp=!!d.imported;
 const when=imp&&d.date?new Date(d.date).toLocaleDateString('en-GB'):new Date(h.created_at).toLocaleString('en-GB');
 const amt=imp&&!d.total?'amount n/a':'Rs '+money(d.total||0).toLocaleString('en-IN');
 const can=isAdmin||(me&&h.owner===me.id);
-return `<div class="h"><label style="display:flex;gap:8px;margin:0"><input type="checkbox" data-sel="${h.id}" ${sel.has(String(h.id))?'checked':''} style="width:auto;margin-top:3px"><span><b>${d.label?'"'+esc(d.label)+'" | ':''}${esc(d.no||'(no number)')} - ${esc(d.to||'')}${imp?'<span class="tag">Old</span>':''}</b><small>${amt} | ${when}${!grouped&&d.group?' | Group: '+esc(d.group):''}${isAdmin?' | by '+esc(d.by||''):''}${imp&&!d.file?' | record only, no file':''}</small></span></label>${imp?(d.file?`<button data-vf="${h.id}">Open</button><button data-pdf="${h.id}">Download file</button>`:''):`<button data-open="${h.id}">Open</button><button data-pdf="${h.id}">Download PDF</button>`}${imp&&can?`<button data-ed="${h.id}">Edit</button>`:''}${can?`<button data-grp="${h.id}">Group</button>`:''}${isAdmin?`<button data-del="${h.id}">Delete</button>`:''}</div>`}
+return `<div class="h"><label style="display:flex;gap:8px;margin:0"><input type="checkbox" data-sel="${h.id}" ${sel.has(String(h.id))?'checked':''} style="width:auto;margin-top:3px"><span><b>${d.label?'"'+esc(d.label)+'" | ':''}${esc(d.no||'(no number)')} - ${esc(d.to||'')}${imp?'<span class="tag">Old</span>':''}</b><small>${amt} | ${when}${!grouped&&d.group?' | Group: '+esc(d.group):''}${isAdmin?' | by '+esc(d.by||''):''}${imp&&!d.file?' | record only, no file':''}</small></span></label>${imp?`<button data-oo="${h.id}">Open</button>${d.file?`<button data-vf="${h.id}">View file</button><button data-pdf="${h.id}">Download file</button>`:''}`:`<button data-open="${h.id}">Open</button><button data-pdf="${h.id}">Download PDF</button>${d.origFile?`<button data-vf="${h.id}">Original file</button>`:''}`}${can?`<button data-grp="${h.id}">Group</button>`:''}${isAdmin?`<button data-del="${h.id}">Delete</button>`:''}</div>`}
 function showHist(){setTimeout(updSel,0);
 const q=$('#hq').value.trim().toLowerCase();
 const rows=hist.filter(h=>!q||JSON.stringify([h.data.label,h.data.S&&h.data.S.label,h.data.no,h.data.to,h.data.by,h.data.S&&h.data.S.person,h.data.group,h.data.file&&h.data.file.name]).toLowerCase().includes(q));
@@ -533,11 +533,18 @@ h.data=data;exitEdit();showHist();m.textContent='Changes saved.';
 }catch(e){m.textContent='Could not save: '+e.message}
 $('#up_btn').disabled=false;
 }
+function openOld(id){
+const h=hist.find(x=>String(x.id)===String(id));if(!h)return;const d=h.data;
+S=migrate(Object.assign(structuredClone(DEF),{label:d.label||'',no:d.no||'',to:d.to||'',group:d.group||'',date:d.date||DEF.date}));
+srcOld=h.id;form();draw();
+$('#msg').textContent='Old quotation loaded into the form'+(d.total?' (its old total was Rs '+money(d.total).toLocaleString('en-IN')+')':'')+'. Fill the items and download the PDF; it will replace this old record in History (the original file stays attached).';
+try{window.scrollTo({top:0,behavior:'smooth'})}catch(e){}
+}
 function viewFile(id){
-const h=hist.find(x=>String(x.id)===String(id));if(!h||!h.data.file)return;
+const h=hist.find(x=>String(x.id)===String(id));const fl=h&&(h.data.file||h.data.origFile);if(!fl)return;
 const w=window.open('about:blank','_blank');
-(async()=>{try{await ensure();const r=await SB.storage.from(BUCKET).createSignedUrl(h.data.file.path,300);if(r.error)throw r.error;
-if(w)w.location.href=r.data.signedUrl;else{const x=await histFile(h);await saveFile(x.name,x.data)}}
+(async()=>{try{await ensure();const r=await SB.storage.from(BUCKET).createSignedUrl(fl.path,300);if(r.error)throw r.error;
+if(w)w.location.href=r.data.signedUrl;else{const x=await histFile({data:{file:fl}});await saveFile(x.name,x.data)}}
 catch(e){if(w)w.close();$('#hmsg').textContent='Could not open the file.'}})();
 }
 $('#up_btn').onclick=async()=>{
@@ -569,8 +576,16 @@ if(ok){['#up_file','#up_name','#up_no','#up_amt'].forEach(i=>$(i).value='');load
 async function saveQuote(){
 await ensure();
 const payload={S:Object.assign({},S,{logo:''}),label:(S.label||'').trim(),group:(S.group||'').trim(),no:S.no,to:S.to,total:totalOf(S),by:me&&me.email};
-const r=await SB.from('quotes').insert({data:payload});
-$('#msg').textContent=r.error?'PDF is ready, but it could not be saved to History.':'PDF is ready and saved to History.';
+let r,replaced=false;
+if(srcOld){
+const old=hist.find(x=>String(x.id)===String(srcOld));
+if(old&&(old.data.file||old.data.origFile))payload.origFile=old.data.file||old.data.origFile;
+const u=await SB.from('quotes').update({data:payload}).eq('id',srcOld).select('id');
+if(!u.error&&u.data&&u.data.length){r=u;replaced=true}
+}
+if(!replaced)r=await SB.from('quotes').insert({data:payload});
+srcOld=null;
+$('#msg').textContent=r.error?'PDF is ready, but it could not be saved to History.':(replaced?'PDF is ready. The old record in History was updated.':'PDF is ready and saved to History.');
 if(!r.error)loadHist();
 }
 $('#hq').oninput=showHist;
@@ -592,12 +607,12 @@ $('#cp0').value=$('#np').value=$('#np2').value='';m.textContent='Password update
 };
 let delArmed=null;
 $('#hl').onclick=async e=>{
-const o=e.target.dataset.open,d=e.target.dataset.del,pd=e.target.dataset.pdf,gp=e.target.dataset.grp,vf=e.target.dataset.vf,ed=e.target.dataset.ed;
+const o=e.target.dataset.open,d=e.target.dataset.del,pd=e.target.dataset.pdf,gp=e.target.dataset.grp,vf=e.target.dataset.vf,oo=e.target.dataset.oo;
 if(vf)viewFile(vf);
-if(ed)startEdit(ed);
+if(oo)openOld(oo);
 if(gp)setGroup(gp);
 if(pd)dlHist([pd]);
-if(o){const h=hist.find(x=>x.id==o);if(h){S=migrate(Object.assign(structuredClone(DEF),h.data.S));form();draw();$('#msg').textContent='Quotation loaded from History.'}}
+if(o){const h=hist.find(x=>x.id==o);if(h){srcOld=null;S=migrate(Object.assign(structuredClone(DEF),h.data.S));form();draw();$('#msg').textContent='Quotation loaded from History.'}}
 if(d){
 if(delArmed!==d){delArmed=d;e.target.textContent='Sure? Tap again';return}
 delArmed=null;
@@ -625,7 +640,7 @@ lastSess=r.data.session;enter(r.data.user);
 async function doLogout(reason){
 try{await SB.auth.signOut()}catch(e){}
 try{localStorage.removeItem(KEY);localStorage.removeItem('lastActive')}catch(e){}
-S=structuredClone(DEF);me=null;isAdmin=false;hist=[];sel.clear();lastSess=null;
+S=structuredClone(DEF);srcOld=null;me=null;isAdmin=false;hist=[];sel.clear();lastSess=null;
 $('#idle').hidden=true;
 document.body.classList.remove('in');form();
 $('#lmsg').textContent=reason||'';capNew();
