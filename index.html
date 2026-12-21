@@ -180,7 +180,7 @@ button:disabled{opacity:.55;cursor:not-allowed;transform:none;filter:grayscale(.
 <div id="more"></div>
 <button id="addsec" type="button" style="display:block">+ Add another proposal section</button>
 <label>GST %<input type="number" data-k="gst"></label><p id="tot" style="font-weight:700"></p></details>
-<details><summary>Terms &amp; conditions (auto-numbered)</summary><p style="margin:8px 0 0;font-weight:700">Templates</p><div id="tpls"></div><button id="tnew" type="button">+ New template</button> <button id="tcur" type="button">Save current terms as template</button><p style="margin:12px 0 0;font-weight:700">Terms in this quotation</p><div id="terms"></div><button id="addt" type="button">+ Add point</button></details>
+<details><summary>Terms &amp; conditions (auto-numbered)</summary><p style="margin:8px 0 0;font-weight:700">Templates</p><div id="tpls"></div><p id="tlist" role="status" style="font-size:14px;margin:4px 0"></p><button id="tnew" type="button">+ New template</button><div hidden><div id="terms"></div><button id="addt" type="button">+ Add point</button></div></details>
 <details><summary>Company details (fill once)</summary>
 <label>Company<input data-k="co"></label>
 <label>Business unit<input data-k="bu"></label>
@@ -433,7 +433,7 @@ const r=await SB.from('admins').select('user_id').eq('user_id',user.id).maybeSin
 isAdmin=!!r.data;
 $('#who').textContent=user.email+(isAdmin?' (Admin)':'');
 document.body.classList.add('in');lastAct=Date.now();touch();
-form();draw();loadHist();
+form();draw();loadHist();tplRefresh();
 }
 async function loadHist(){
 await ensure();
@@ -726,7 +726,7 @@ try{await SB.auth.signOut()}catch(e){}
 try{localStorage.removeItem(KEY);localStorage.removeItem('lastActive')}catch(e){}
 S=structuredClone(DEF);srcOld=null;me=null;isAdmin=false;hist=[];sel.clear();lastSess=null;
 $('#idle').hidden=true;
-document.body.classList.remove('in');form();
+document.body.classList.remove('in');form();tpls=[];$('#tpls').innerHTML='';$('#tdlg').close();
 $('#lmsg').textContent=reason||'';capNew();
 }
 $('#out').onclick=()=>doLogout();
@@ -750,29 +750,63 @@ touch();enter(data.session.user)});
 <dialog id="tdlg" aria-labelledby="th" style="width:min(640px,94vw);max-height:90vh;padding:16px;border:1px solid var(--line);border-radius:10px;background:var(--card);color:var(--ink)">
 <h3 id="th" style="margin:0 0 8px">Terms template</h3>
 <label>Template / client name<input id="tname" style="width:100%;box-sizing:border-box"></label>
-<label>Terms (one point per line)<textarea id="tbody" rows="14" style="width:100%;box-sizing:border-box"></textarea></label>
+<div style="margin-top:8px">Terms (press Enter for the next number)</div><div id="trows" style="max-height:45vh;overflow:auto"></div><button id="tadd" type="button">+ Add point</button>
 <p id="tmsg" role="status" style="font-size:14px;margin:4px 0"></p>
 <button id="tuse" type="button">Use in this quotation</button> <button id="tsave" type="button">Save template</button> <button id="tdel" type="button">Delete</button> <button id="tclose" type="button">Close</button>
 </dialog>
 <script>
-let tplI=-1,tplArm=false;
-const tplKey=()=>'termTpls:'+((me&&(me.id||me.email))||me||'');
-function tplLoad(){try{const a=JSON.parse(localStorage.getItem(tplKey()));if(Array.isArray(a))return a}catch(e){}return[{name:'Standard',terms:DEF.terms}]}
-function tplStore(a){try{localStorage.setItem(tplKey(),JSON.stringify(a));return true}catch(e){return false}}
-function tplList(){const b=$('#tpls');b.innerHTML='';tplLoad().forEach((t,i)=>{const x=document.createElement('button');x.type='button';x.textContent=t.name;x.style.marginRight='8px';x.onclick=()=>tplOpen(i);b.appendChild(x)})}
-function tplOpen(i,terms){tplI=i;tplArm=false;const t=i<0?{name:'',terms:terms||''}:tplLoad()[i];$('#tname').value=t.name;$('#tbody').value=t.terms;$('#tmsg').textContent='';$('#tdel').textContent='Delete';$('#tdel').hidden=i<0;$('#tdlg').showModal()}
-const tplClean=()=>$('#tbody').value.split('\n').map(x=>x.trim()).filter(Boolean).join('\n');
-$('#tnew').onclick=()=>tplOpen(-1);
-$('#tcur').onclick=()=>tplOpen(-1,S.terms);
+let tpls=[],tplCur=null,tplArm=false,tplBusy=null;
+const TQ=()=>SB.from('term_templates');
+const tplSay=m=>{$('#tlist').textContent=m};
+function tplRefresh(){return tplBusy||(tplBusy=tplFetch().finally(()=>{tplBusy=null}))}
+async function tplFetch(){
+if(!me)return;
+let r=await TQ().select('id,owner,name,terms,shared').order('name');
+if(r.error){tpls=[];tplList();tplSay('Shared templates could not load. Run templates.sql in Supabase. ('+r.error.message+')');return}
+const key='termTpls:'+(me.id||'');let old=[];
+try{old=JSON.parse(localStorage.getItem(key))||[]}catch(e){}
+old=old.filter(t=>t.terms!==DEF.terms&&!r.data.some(x=>x.name===t.name&&x.terms===t.terms));
+if(old.length){const u=await TQ().insert(old.map(t=>({name:t.name,terms:t.terms,shared:isAdmin})));
+if(!u.error){try{localStorage.removeItem(key)}catch(e){}r=await TQ().select('id,owner,name,terms,shared').order('name');if(r.error)return}}
+else{try{localStorage.removeItem(key)}catch(e){}}
+tpls=r.data;tplSay('');tplList()}
+function tplAll(){return tpls.some(t=>t.shared&&t.name==='Standard')?tpls:[{id:null,name:'Standard',terms:DEF.terms,shared:true},...tpls]}
+function tplList(){const b=$('#tpls');b.innerHTML='';tplAll().forEach(t=>{const x=document.createElement('button');x.type='button';x.textContent=(t.terms===S.terms?'✓ ':'')+t.name+(t.shared?'':isAdmin?' (new, save to share)':' (waiting for admin)');x.style.marginRight='8px';x.onclick=()=>tplOpen(t);b.appendChild(x)})}
+function tplAdd(v,after){const r=termRow(v);if(after)after.after(r);else $('#trows').appendChild(r);tplNum();return r}
+function tplNum(){document.querySelectorAll('#trows .tr').forEach((r,i)=>{r.querySelector('.tn').textContent=i+1;grow(r.querySelector('textarea'))})}
+const tplClean=()=>[...document.querySelectorAll('#trows textarea')].map(t=>t.value.replace(/\s*\n\s*/g,' ').trim()).filter(Boolean).join('\n');
+function tplOpen(t){tplCur=t;tplArm=false;$('#tname').value=t?t.name:'';$('#trows').innerHTML='';$('#tmsg').textContent='';
+$('#tdel').textContent='Delete';$('#tdel').hidden=!(t&&t.id&&(isAdmin||!t.shared));
+$('#tdlg').showModal();(t?t.terms.split('\n').filter(x=>x.trim()):['']).forEach(x=>tplAdd(x))}
+$('#tadd').onclick=()=>tplAdd('').querySelector('textarea').focus();
+$('#trows').addEventListener('input',e=>grow(e.target));
+$('#trows').addEventListener('click',e=>{const x=e.target.closest('.tx');if(!x)return;x.parentNode.remove();if(!$('#trows').children.length)tplAdd('');tplNum()});
+$('#trows').addEventListener('keydown',e=>{const t=e.target;if(t.tagName!=='TEXTAREA')return;const row=t.parentNode;
+if(e.key==='Enter'){e.preventDefault();tplAdd('',row).querySelector('textarea').focus()}
+else if(e.key==='Backspace'&&!t.value&&$('#trows').children.length>1){e.preventDefault();const p=row.previousElementSibling||row.nextElementSibling;row.remove();tplNum();p.querySelector('textarea').focus()}});
+$('#trows').addEventListener('paste',e=>{const text=e.clipboardData.getData('text');if(!/\n/.test(text.trim()))return;e.preventDefault();
+const L=text.split('\n').map(x=>x.replace(/^\s*\d+[.)]\s+/,'').trim()).filter(Boolean),t=e.target;let row=t.parentNode;
+if(t.value)row=tplAdd(L[0],row);else t.value=L[0];
+L.slice(1).forEach(x=>row=tplAdd(x,row));tplNum()});
+$('#tnew').onclick=()=>tplOpen(null);
 $('#tclose').onclick=()=>$('#tdlg').close();
-$('#tuse').onclick=()=>{const v=tplClean();if(!v){$('#tmsg').textContent='Add at least one term.';return}S.terms=v;termsRender();draw();$('#tdlg').close()};
-$('#tsave').onclick=()=>{const name=$('#tname').value.trim(),terms=tplClean(),a=tplLoad();if(!name||!terms){$('#tmsg').textContent='Enter a name and at least one term.';return}
-if(a.some((t,i)=>i!==tplI&&t.name.toLowerCase()===name.toLowerCase())){$('#tmsg').textContent='This name is already used.';return}
-if(tplI<0)tplI=a.push({name,terms})-1;else a[tplI]={name,terms};
-$('#tmsg').textContent=tplStore(a)?'Template saved.':'Could not save in this browser.';$('#tdel').hidden=false;tplList()};
-$('#tdel').onclick=()=>{if(!tplArm){tplArm=true;$('#tdel').textContent='Sure? Tap again';return}const a=tplLoad();a.splice(tplI,1);tplStore(a);tplList();$('#tdlg').close()};
-$('#terms').closest('details').addEventListener('toggle',tplList);
-tplList();
+$('#tuse').onclick=()=>{const v=tplClean();if(!v){$('#tmsg').textContent='Add at least one term.';return}S.terms=v;termsRender();draw();tplList();$('#tdlg').close()};
+$('#tsave').onclick=async()=>{const name=$('#tname').value.trim(),terms=tplClean(),say=m=>{$('#tmsg').textContent=m};
+if(!name||!terms){say('Enter a name and at least one term.');return}
+const c=tplCur,mine=c&&c.id&&(isAdmin||!c.shared),same=t=>t.id!==(c&&c.id)&&t.name.toLowerCase()===name.toLowerCase();
+if(tpls.some(t=>same(t)&&!t.shared&&t.owner===me.id)||(isAdmin&&(!c||!c.id)&&tpls.some(same))){say('This name is already used.');return}
+$('#tsave').disabled=true;say('Saving...');
+const v={name,terms,shared:isAdmin};
+const r=await(mine?TQ().update(v).eq('id',c.id):TQ().insert(v)).select().single();
+if(r.error){say('Could not save: '+r.error.message);$('#tsave').disabled=false;return}
+if(isAdmin){const d=await TQ().delete().eq('shared',true).eq('name',name).neq('id',r.data.id);if(d.error)say(d.error.message)}
+tplCur=r.data;await tplRefresh();$('#tsave').disabled=false;$('#tdel').hidden=false;
+say(isAdmin?'Saved. All users can see it now.':'Saved. Admin will review it before others can see it.')};
+$('#tdel').onclick=async()=>{if(!tplArm){tplArm=true;$('#tdel').textContent='Sure? Tap again';return}
+const r=await TQ().delete().eq('id',tplCur.id).select('id');
+if(r.error||!r.data.length){$('#tmsg').textContent='Could not delete.';return}
+await tplRefresh();$('#tdlg').close()};
+$('#terms').closest('details').addEventListener('toggle',e=>{if(e.target.open){tplList();tplRefresh()}});
 </script>
 </body>
 </html>
