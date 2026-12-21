@@ -98,7 +98,55 @@ body:not(.in) main{display:none}
 @keyframes pop{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
 @keyframes shine{0%{left:-60%}35%,100%{left:130%}}
 @media (prefers-reduced-motion:reduce){#login,.blob,#login form,#llogo,#login h1,#login label,#lb,#lb::after{animation:none!important}}
+
+.modal{position:fixed;inset:0;z-index:50;display:grid;place-items:center;padding:16px;background:rgba(10,20,40,.5);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);animation:fadein .2s both}
+.modal[hidden]{display:none}
+.mbox{width:min(420px,100%);background:var(--card);color:var(--ink);border:1px solid rgba(255,255,255,.5);border-radius:20px;padding:22px;box-shadow:0 40px 80px -20px rgba(0,0,0,.6),0 10px 24px rgba(0,0,0,.25),0 1px 0 rgba(255,255,255,.6) inset;animation:rise2 .3s cubic-bezier(.2,.9,.3,1.2) both}
+.mbox h3{margin:0 0 4px;font-size:21px}.mbox p{margin:0 0 6px;font-size:14px;opacity:.75;overflow-wrap:anywhere}
+.mact{display:flex;justify-content:flex-end;gap:12px;margin-top:18px}
+@keyframes fadein{from{opacity:0}to{opacity:1}}
+@keyframes rise2{from{opacity:0;transform:translateY(22px) scale(.93)}to{opacity:1;transform:none}}
+@media print{.modal{display:none!important}}
+@media screen{
+:root{--hi:rgba(255,255,255,.85);--sd:rgba(20,33,61,.24);--sd2:rgba(20,33,61,.10);--inset:rgba(20,33,61,.14);--btn1:#ffffff;--btn2:#e3ebf7;--btnb:#b3c3dc;--p1:#5f93e6;--p2:#2f5597;--pd:#1c3a70}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--hi:rgba(255,255,255,.08);--sd:rgba(0,0,0,.65);--sd2:rgba(0,0,0,.35);--inset:rgba(0,0,0,.5);--btn1:#2a3652;--btn2:#1d2740;--btnb:#0b0f18;--p1:#4f86d6;--p2:#2a4f95;--pd:#13284f}}
+:root[data-theme="dark"]{--hi:rgba(255,255,255,.08);--sd:rgba(0,0,0,.65);--sd2:rgba(0,0,0,.35);--inset:rgba(0,0,0,.5);--btn1:#2a3652;--btn2:#1d2740;--btnb:#0b0f18;--p1:#4f86d6;--p2:#2a4f95;--pd:#13284f}
+body{background:radial-gradient(900px 480px at 6% -8%,rgba(95,147,230,.32),transparent 62%),radial-gradient(800px 440px at 100% 0,rgba(47,85,151,.22),transparent 62%),radial-gradient(700px 500px at 50% 120%,rgba(95,147,230,.16),transparent 60%),var(--bg);background-attachment:fixed}
+details{border-radius:16px;border:1px solid var(--hi);background:var(--card);background:linear-gradient(180deg,var(--card),color-mix(in srgb,var(--card) 90%,var(--blue)));box-shadow:0 1px 0 var(--hi) inset,0 14px 28px -14px var(--sd),0 3px 8px var(--sd2);transition:box-shadow .25s,transform .25s}
+details:hover{box-shadow:0 1px 0 var(--hi) inset,0 20px 34px -14px var(--sd),0 4px 10px var(--sd2)}
+details details{box-shadow:0 1px 0 var(--hi) inset,0 8px 16px -10px var(--sd);background:var(--card)}
+summary{list-style:none;user-select:none}summary::-webkit-details-marker{display:none}
+summary::before{content:"";display:inline-block;width:8px;height:8px;margin:0 11px 2px 3px;border-right:2.5px solid var(--blue);border-bottom:2.5px solid var(--blue);transform:rotate(-45deg);transition:transform .2s}
+details[open]>summary::before{transform:rotate(45deg)}
+input,textarea,select{border-radius:10px;box-shadow:inset 0 2px 5px var(--inset),0 1px 0 var(--hi);transition:box-shadow .2s,border-color .2s}
+input:focus,textarea:focus,select:focus{outline:0;border-color:var(--blue);box-shadow:inset 0 2px 5px var(--inset),0 0 0 3px rgba(79,134,214,.35)}
+input[type=checkbox],input[type=file]{box-shadow:none;accent-color:var(--blue)}
+button{border-radius:11px;border:1px solid var(--btnb);background:linear-gradient(180deg,var(--btn1),var(--btn2));box-shadow:0 3px 0 var(--btnb),0 10px 16px -8px var(--sd);margin-bottom:4px;transition:transform .09s,box-shadow .09s,filter .2s}
+button:hover{filter:brightness(1.05);transform:translateY(-1px);box-shadow:0 4px 0 var(--btnb),0 14px 20px -8px var(--sd)}
+button:active{transform:translateY(3px);box-shadow:0 0 0 var(--btnb),0 2px 5px var(--sd)}
+button:disabled{opacity:.55;cursor:not-allowed;transform:none;filter:grayscale(.4);box-shadow:0 2px 0 var(--btnb)}
+#dl,#lb,button.pri{color:#fff;border-color:var(--pd);background:linear-gradient(180deg,var(--p1),var(--p2));box-shadow:0 4px 0 var(--pd),0 14px 22px -8px rgba(47,85,151,.7);text-shadow:0 1px 0 rgba(0,0,0,.25)}
+#dl:hover,#lb:hover,button.pri:hover{box-shadow:0 5px 0 var(--pd),0 18px 26px -8px rgba(47,85,151,.75)}
+#dl:active,#lb:active,button.pri:active{box-shadow:0 0 0 var(--pd),0 3px 6px rgba(47,85,151,.5)}
+#login .pw #eye{background:none;box-shadow:none;border:0;filter:none}
+.h button{margin-bottom:6px}
+.h{border-bottom:1px solid var(--line)}
+.tag{background:linear-gradient(180deg,var(--btn1),var(--btn2));border-color:var(--btnb);border-radius:999px;padding:1px 9px;box-shadow:0 1px 0 var(--hi) inset}
+.tr .tn{background:linear-gradient(145deg,#6a9be6,#2f5597);box-shadow:0 3px 6px rgba(47,85,151,.5),inset 0 1px 0 rgba(255,255,255,.4)}
+#view{border-radius:14px;box-shadow:0 22px 40px -18px var(--sd),0 4px 12px var(--sd2)}
+.item{border-bottom:1px dashed var(--line)}
+.blob{background:radial-gradient(circle at 30% 28%,rgba(255,255,255,.4),rgba(255,255,255,.06) 62%);box-shadow:inset -14px -18px 34px rgba(0,0,0,.18),0 34px 50px -22px rgba(0,0,0,.4)}
+#login form{border-radius:22px;box-shadow:0 44px 80px -26px rgba(8,20,50,.7),0 14px 28px rgba(8,20,50,.28),0 1px 0 rgba(255,255,255,.95) inset}
+#login form input{border-radius:11px;box-shadow:inset 0 2px 5px rgba(20,33,61,.14),0 1px 0 #fff}
+#login form input:focus{box-shadow:inset 0 2px 5px rgba(20,33,61,.14),0 0 0 3px rgba(47,85,151,.3)}
+}
+@media (prefers-reduced-motion:reduce){.modal,.mbox{animation:none!important}button,details{transition:none!important}}
 </style>
+<div id="gm" class="modal" hidden role="dialog" aria-modal="true" aria-labelledby="gm_t"><div class="mbox">
+<h3 id="gm_t">Change group</h3><p id="gm_sub"></p>
+<label>Move to group<select id="gm_sel"></select></label>
+<label id="gm_nl" hidden>New group name<input id="gm_new" maxlength="80" placeholder="e.g. Torrent Power"></label>
+<div class="mact"><button id="gm_cancel" type="button">Cancel</button><button id="gm_ok" type="button" class="pri">Save</button></div></div></div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
 </head>
 <body>
@@ -113,7 +161,8 @@ body:not(.in) main{display:none}
 <div id="bar"><h1 style="margin:0">QuoteDesk</h1><span id="who"></span></div>
 <details open><summary>Customer</summary>
 <label>Quotation name (only for History search, not printed in PDF)<input data-k="label" placeholder="e.g. Torrent Power - CCTV AMC" maxlength="80"></label>
-<label>Group / client (keeps all quotations of one client together in History)<input data-k="group" list="glist" placeholder="e.g. Torrent Power" maxlength="80"></label><datalist id="glist"></datalist>
+<label>Group / client (keeps all quotations of one client together in History)<select id="gsel"></select></label>
+<input data-k="group" id="gnew" placeholder="Type the new group name" maxlength="80" hidden>
 <label>Quotation no.<input data-k="no"></label>
 <label>Date<input type="date" data-k="date"></label>
 <label>To<input data-k="to"></label>
@@ -146,12 +195,12 @@ body:not(.in) main{display:none}
 <p style="font-size:13px;margin:6px 0 0">Add quotations made earlier (PDF, image, Word or Excel, up to 10 MB each). Choose several files to add them in one go.</p>
 <label>File(s)<input type="file" id="up_file" multiple accept=".pdf,.png,.jpg,.jpeg,.doc,.docx,.xls,.xlsx"></label>
 <label>Client / customer<input id="up_to" maxlength="80"></label>
-<label>Group (leave empty to use the client name)<input id="up_group" list="glist" maxlength="80"></label>
+<label>Group<select id="up_gsel"></select></label><input id="up_group" maxlength="80" placeholder="Type the new group name" hidden>
 <label>Quotation name<input id="up_name" maxlength="80" placeholder="e.g. Torrent Power - CCTV AMC"></label>
 <label>Quotation no.<input id="up_no" maxlength="60"></label>
 <label>Total amount (Rs, incl. GST)<input id="up_amt" type="number" min="0" step="any"></label>
 <label>Quotation date<input id="up_date" type="date"></label>
-<button id="up_btn" type="button">Add to History</button><p id="up_msg" role="status" style="font-size:14px"></p></details></details>
+<button id="up_btn" type="button">Add to History</button> <button id="up_cancel" type="button" hidden>Cancel edit</button><p id="up_msg" role="status" style="font-size:14px"></p></details></details>
 <details><summary>Settings</summary>
 <label>Theme<select id="theme"><option value="light">Light</option><option value="dark">Dark</option><option value="auto">Auto (follow phone)</option></select></label>
 </details>
@@ -196,6 +245,7 @@ function termsSync(){S.terms=[...document.querySelectorAll('#terms textarea')].m
 function termsRender(){const b=$('#terms');b.innerHTML='';String(S.terms||'').split('\n').filter(x=>x.trim()).forEach(x=>b.appendChild(termRow(x)));termsNum()}
 function form(){
 document.querySelectorAll('[data-k]').forEach(e=>e.value=S[e.dataset.k]);
+gpFill($('#gsel'),S.group||'',$('#gnew'));
 termsRender();
 const itemsHtml=L=>L.map((it,i)=>`<div class="item" data-i="${i}"><label>Description ${i+1}<textarea data-f="d" rows="2">${esc(it.d)}</textarea></label><div class="two">${[['q','Qty'],['s','Supply rate'],['v','Service rate']].map(([k,l])=>`<label>${l}<input type="number" inputmode="decimal" data-f="${k}" value="${esc(it[k])}"></label>`).join('')}</div><label>Remarks<input data-f="r" value="${esc(it.r)}"></label>${L.length>1?'<button data-del>Remove item</button>':''}</div>`).join('');
 $('#items').innerHTML=itemsHtml(S.items);
@@ -391,18 +441,41 @@ if(r.error){$('#hmsg').textContent='Could not load history.';return}
 hist=r.data;showHist();
 }
 const BUCKET='quote-files',openG=new Set();
+function groupsList(){try{return [...new Set(hist.map(GKEY).filter(g=>g!=='Ungrouped'))].sort((a,b)=>a.localeCompare(b,undefined,{sensitivity:'base'}))}catch(e){return []}}
+function gpFill(sel,val,inp){if(!sel)return;const gs=groupsList();if(val&&val!=='__new'&&!gs.includes(val))gs.push(val);
+sel.innerHTML='<option value="">No group (use client name)</option>'+gs.map(g=>`<option value="${esc(g)}">${esc(g)}</option>`).join('')+'<option value="__new">+ New group...</option>';
+sel.value=val||'';if(inp)inp.hidden=true}
+const gpGet=(s,i)=>{const sel=$(s);return sel.value==='__new'?$(i).value.trim():sel.value};
+function gpSet(s,i,val){gpFill($(s),val||'');$(i).value='';$(i).hidden=true}
+function refreshGroupUI(){
+const g=$('#gsel');if(g&&g.value!=='__new')gpFill(g,S.group||'',$('#gnew'));
+const u=$('#up_gsel');if(u&&u.value!=='__new')gpFill(u,u.value,$('#up_group'));
+}
+$('#gsel').onchange=e=>{const v=e.target.value,i=$('#gnew');
+if(v==='__new'){i.hidden=false;i.value='';i.focus()}else{i.hidden=true;i.value=v;i.dispatchEvent(new Event('input',{bubbles:true}))}};
+$('#up_gsel').onchange=e=>{const i=$('#up_group');i.hidden=e.target.value!=='__new';if(!i.hidden){i.value='';i.focus()}};
+function askGroup(cur,sub){return new Promise(res=>{
+const M=$('#gm'),sel=$('#gm_sel'),inp=$('#gm_new'),nl=$('#gm_nl');
+gpFill(sel,cur);nl.hidden=true;inp.value='';$('#gm_sub').textContent=sub||'';
+let done=false;
+const close=v=>{if(done)return;done=true;M.hidden=true;document.removeEventListener('keydown',key);res(v)};
+const ok=()=>{const nw=sel.value==='__new',v=nw?inp.value.trim():sel.value;if(nw&&!v){inp.focus();return}close(v)};
+const key=e=>{if(e.key==='Escape')close(null);else if(e.key==='Enter'&&e.target.tagName==='INPUT')ok()};
+sel.onchange=()=>{nl.hidden=sel.value!=='__new';if(!nl.hidden)inp.focus()};
+$('#gm_ok').onclick=ok;$('#gm_cancel').onclick=()=>close(null);M.onmousedown=e=>{if(e.target===M)close(null)};
+document.addEventListener('keydown',key);M.hidden=false;sel.focus()})}
 const GKEY=h=>((h.data.group||'').trim())||((h.data.to||(h.data.S&&h.data.S.to)||'').trim())||'Ungrouped';
 function rowHtml(h,grouped){
 const d=h.data,imp=!!d.imported;
 const when=imp&&d.date?new Date(d.date).toLocaleDateString('en-GB'):new Date(h.created_at).toLocaleString('en-GB');
 const amt=imp&&!d.total?'amount n/a':'Rs '+money(d.total||0).toLocaleString('en-IN');
 const can=isAdmin||(me&&h.owner===me.id);
-return `<div class="h"><label style="display:flex;gap:8px;margin:0"><input type="checkbox" data-sel="${h.id}" ${sel.has(String(h.id))?'checked':''} style="width:auto;margin-top:3px"><span><b>${d.label?'"'+esc(d.label)+'" | ':''}${esc(d.no||'(no number)')} - ${esc(d.to||'')}${imp?'<span class="tag">Old</span>':''}</b><small>${amt} | ${when}${!grouped&&d.group?' | Group: '+esc(d.group):''}${isAdmin?' | by '+esc(d.by||''):''}${imp&&!d.file?' | record only, no file':''}</small></span></label>${imp?(d.file?`<button data-pdf="${h.id}">Download file</button>`:''):`<button data-open="${h.id}">Open</button><button data-pdf="${h.id}">Download PDF</button>`}${can?`<button data-grp="${h.id}">Group</button>`:''}${isAdmin?`<button data-del="${h.id}">Delete</button>`:''}</div>`}
+return `<div class="h"><label style="display:flex;gap:8px;margin:0"><input type="checkbox" data-sel="${h.id}" ${sel.has(String(h.id))?'checked':''} style="width:auto;margin-top:3px"><span><b>${d.label?'"'+esc(d.label)+'" | ':''}${esc(d.no||'(no number)')} - ${esc(d.to||'')}${imp?'<span class="tag">Old</span>':''}</b><small>${amt} | ${when}${!grouped&&d.group?' | Group: '+esc(d.group):''}${isAdmin?' | by '+esc(d.by||''):''}${imp&&!d.file?' | record only, no file':''}</small></span></label>${imp?(d.file?`<button data-vf="${h.id}">Open</button><button data-pdf="${h.id}">Download file</button>`:''):`<button data-open="${h.id}">Open</button><button data-pdf="${h.id}">Download PDF</button>`}${imp&&can?`<button data-ed="${h.id}">Edit</button>`:''}${can?`<button data-grp="${h.id}">Group</button>`:''}${isAdmin?`<button data-del="${h.id}">Delete</button>`:''}</div>`}
 function showHist(){setTimeout(updSel,0);
 const q=$('#hq').value.trim().toLowerCase();
 const rows=hist.filter(h=>!q||JSON.stringify([h.data.label,h.data.S&&h.data.S.label,h.data.no,h.data.to,h.data.by,h.data.S&&h.data.S.person,h.data.group,h.data.file&&h.data.file.name]).toLowerCase().includes(q));
 shown=rows;
-$('#glist').innerHTML=[...new Set(hist.map(GKEY).filter(g=>g!=='Ungrouped'))].sort().map(g=>`<option value="${esc(g)}">`).join('');
+refreshGroupUI();
 if(!rows.length){$('#hl').innerHTML='<p style="font-size:14px">'+(hist.length?'No quotation matches your search.':'No quotations saved yet.')+'</p>';return}
 if($('#hgrp').value!=='1'){$('#hl').innerHTML=rows.map(h=>rowHtml(h,false)).join('');return}
 const gs=new Map();rows.forEach(h=>{const k=GKEY(h);if(!gs.has(k))gs.set(k,[]);gs.get(k).push(h)});
@@ -415,7 +488,7 @@ try{$('#hgrp').value=localStorage.getItem('hgrp')||'0'}catch(e){}
 $('#hgrp').onchange=e=>{try{localStorage.setItem('hgrp',e.target.value)}catch(x){}showHist()};
 async function setGroup(id){
 const h=hist.find(x=>String(x.id)===String(id));if(!h)return;
-const v=prompt('Group / client name (leave empty to clear)',h.data.group||'');if(v===null)return;
+const v=await askGroup(h.data.group||'',h.data.label||h.data.no||h.data.to||'');if(v===null)return;
 await ensure();
 const data=Object.assign({},h.data,{group:v.trim()});if(h.data.S)data.S=Object.assign({},h.data.S,{group:v.trim()});
 const r=await SB.from('quotes').update({data}).eq('id',h.id).select('id');
@@ -427,9 +500,50 @@ await ensure();const r=await SB.storage.from(BUCKET).download(h.data.file.path);
 if(r.error)throw r.error;return {data:r.data,name:h.data.file.name}
 }
 $('#up_date').value=new Date().toLocaleDateString('en-CA');
+let upEdit=null;
+const upClear=()=>{['#up_file','#up_name','#up_no','#up_amt','#up_to'].forEach(i=>$(i).value='');gpSet('#up_gsel','#up_group','');$('#up_date').value=new Date().toLocaleDateString('en-CA')};
+function exitEdit(){upEdit=null;upClear();$('#up_btn').textContent='Add to History';$('#up_cancel').hidden=true}
+function startEdit(id){
+const h=hist.find(x=>String(x.id)===String(id));if(!h)return;const d=h.data;upEdit=h.id;
+$('#up_name').value=d.label||'';$('#up_no').value=d.no||'';$('#up_to').value=d.to||'';gpSet('#up_gsel','#up_group',d.group||'');$('#up_amt').value=d.total||'';$('#up_date').value=d.date||new Date().toLocaleDateString('en-CA');$('#up_file').value='';
+$('#up_btn').textContent='Save changes';$('#up_cancel').hidden=false;
+$('#up_msg').textContent='Editing this old quotation'+(d.file?' ('+d.file.name+'). Choose a file only if you want to replace it.':'. You can also attach a file.');
+$('#upd').open=true;$('#upd').scrollIntoView({behavior:'smooth',block:'start'});
+}
+$('#up_cancel').onclick=()=>{exitEdit();$('#up_msg').textContent=''};
+async function saveEdit(m,f,nm,no,to){
+const h=hist.find(x=>String(x.id)===String(upEdit));if(!h){exitEdit();return}
+m.textContent='Saving...';$('#up_btn').disabled=true;
+try{
+await ensure();
+let file=h.data.file||null;
+if(f){
+if(f.size>10*1024*1024)throw new Error('File is larger than 10 MB.');
+const id=(crypto.randomUUID?crypto.randomUUID():Date.now()+'-'+Math.random().toString(36).slice(2));
+const path=me.id+'/'+id+'-'+f.name.replace(/[^\w.\-]+/g,'_');
+const u=await SB.storage.from(BUCKET).upload(path,f,{contentType:f.type||'application/octet-stream'});
+if(u.error)throw new Error('File could not be uploaded ('+u.error.message+').');
+const old=file;file={path,name:f.name,type:f.type,size:f.size};
+if(old)SB.storage.from(BUCKET).remove([old.path]).catch(()=>{});
+}
+const data=Object.assign({},h.data,{label:nm||(file?file.name.replace(/\.[^.]+$/,''):''),no,to,group:gpGet('#up_gsel','#up_group'),date:$('#up_date').value,total:Math.round((+$('#up_amt').value||0)*100)/100,file});
+const r=await SB.from('quotes').update({data}).eq('id',h.id).select('id');
+if(r.error||!r.data||!r.data.length)throw new Error('You do not have permission to edit this record.');
+h.data=data;exitEdit();showHist();m.textContent='Changes saved.';
+}catch(e){m.textContent='Could not save: '+e.message}
+$('#up_btn').disabled=false;
+}
+function viewFile(id){
+const h=hist.find(x=>String(x.id)===String(id));if(!h||!h.data.file)return;
+const w=window.open('about:blank','_blank');
+(async()=>{try{await ensure();const r=await SB.storage.from(BUCKET).createSignedUrl(h.data.file.path,300);if(r.error)throw r.error;
+if(w)w.location.href=r.data.signedUrl;else{const x=await histFile(h);await saveFile(x.name,x.data)}}
+catch(e){if(w)w.close();$('#hmsg').textContent='Could not open the file.'}})();
+}
 $('#up_btn').onclick=async()=>{
 const m=$('#up_msg'),files=[...$('#up_file').files],one=files.length<=1;
 const v=id=>$(id).value.trim(),nm=v('#up_name'),no=v('#up_no'),to=v('#up_to');
+if(upEdit){await saveEdit(m,files[0],nm,no,to);return}
 if(!files.length&&!nm&&!no&&!to){m.textContent='Choose a file, or enter at least a name, number or client.';return}
 m.textContent='Saving...';$('#up_btn').disabled=true;
 await ensure();
@@ -444,7 +558,7 @@ const u=await SB.storage.from(BUCKET).upload(path,f,{contentType:f.type||'applic
 if(u.error){bad++;why='File could not be uploaded ('+u.error.message+'). The storage setup may be missing.';continue}
 file={path,name:f.name,type:f.type,size:f.size};
 }
-const payload={imported:true,label:(one&&nm)||(f?f.name.replace(/\.[^.]+$/,''):nm),no:one?no:'',to,group:v('#up_group'),date:$('#up_date').value,total:one?Math.round((+$('#up_amt').value||0)*100)/100:0,by:me&&me.email,file};
+const payload={imported:true,label:(one&&nm)||(f?f.name.replace(/\.[^.]+$/,''):nm),no:one?no:'',to,group:gpGet('#up_gsel','#up_group'),date:$('#up_date').value,total:one?Math.round((+$('#up_amt').value||0)*100)/100:0,by:me&&me.email,file};
 const r=await SB.from('quotes').insert({data:payload});
 r.error?(bad++,why='Could not save the record.'):ok++;
 }
@@ -478,7 +592,9 @@ $('#cp0').value=$('#np').value=$('#np2').value='';m.textContent='Password update
 };
 let delArmed=null;
 $('#hl').onclick=async e=>{
-const o=e.target.dataset.open,d=e.target.dataset.del,pd=e.target.dataset.pdf,gp=e.target.dataset.grp;
+const o=e.target.dataset.open,d=e.target.dataset.del,pd=e.target.dataset.pdf,gp=e.target.dataset.grp,vf=e.target.dataset.vf,ed=e.target.dataset.ed;
+if(vf)viewFile(vf);
+if(ed)startEdit(ed);
 if(gp)setGroup(gp);
 if(pd)dlHist([pd]);
 if(o){const h=hist.find(x=>x.id==o);if(h){S=migrate(Object.assign(structuredClone(DEF),h.data.S));form();draw();$('#msg').textContent='Quotation loaded from History.'}}
