@@ -22,7 +22,7 @@ main{display:grid;gap:16px;padding:14px;max-width:1240px;margin:auto}
 h1{margin:0 0 8px;font-size:24px}
 details{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:10px 12px;margin-bottom:10px}
 summary{font-weight:700;cursor:pointer}
-label{display:block;margin-top:8px;font-size:14px}
+label,.fld{display:block;margin-top:8px;font-size:14px}
 input,textarea,select{width:100%;font:inherit;padding:8px;border:1px solid var(--line);border-radius:5px;background:var(--card);color:var(--ink)}
 .two{display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px}
 .item{border-bottom:1px solid var(--line);padding-bottom:10px}
@@ -145,7 +145,7 @@ button:disabled{opacity:.55;cursor:not-allowed;transform:none;filter:grayscale(.
 <div id="gm" class="modal" hidden role="dialog" aria-modal="true" aria-labelledby="gm_t"><div class="mbox">
 <h3 id="gm_t">Edit details</h3><p id="gm_sub"></p>
 <label>Quotation name<input id="gm_name" maxlength="80" placeholder="e.g. Torrent Power - CCTV AMC"></label>
-<label>Group<select id="gm_sel"></select></label>
+<div class="fld"><span id="gm_sel_l">Group</span><select id="gm_sel" aria-labelledby="gm_sel_l"></select></div>
 <label id="gm_nl" hidden>New group name<input id="gm_new" maxlength="80" placeholder="e.g. Torrent Power"></label>
 <div class="mact"><button id="gm_cancel" type="button">Cancel</button><button id="gm_ok" type="button" class="pri">Save</button></div></div></div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
@@ -162,7 +162,7 @@ button:disabled{opacity:.55;cursor:not-allowed;transform:none;filter:grayscale(.
 <div id="bar"><h1 style="margin:0">QuoteDesk</h1><span id="who"></span></div>
 <details open><summary>Customer</summary>
 <label>Quotation name (only for History search, not printed in PDF)<input data-k="label" placeholder="e.g. Torrent Power - CCTV AMC" maxlength="80"></label>
-<label>Group / client (keeps all quotations of one client together in History)<select id="gsel"></select></label>
+<div class="fld"><span id="gsel_l">Group / client (keeps all quotations of one client together in History)</span><select id="gsel" aria-labelledby="gsel_l"></select></div>
 <input data-k="group" id="gnew" placeholder="Type the new group name" maxlength="80" hidden>
 <label>Quotation no.<input data-k="no"></label>
 <label>Date<input type="date" data-k="date"></label>
@@ -196,7 +196,7 @@ button:disabled{opacity:.55;cursor:not-allowed;transform:none;filter:grayscale(.
 <p style="font-size:13px;margin:6px 0 0">Add quotations made earlier (PDF, image, Word or Excel, up to 10 MB each). Choose several files to add them in one go.</p>
 <label>File(s)<input type="file" id="up_file" multiple accept=".pdf,.png,.jpg,.jpeg,.doc,.docx,.xls,.xlsx"></label>
 <label>Client / customer<input id="up_to" maxlength="80"></label>
-<label>Group<select id="up_gsel"></select></label><input id="up_group" maxlength="80" placeholder="Type the new group name" hidden>
+<div class="fld"><span id="up_gsel_l">Group</span><select id="up_gsel" aria-labelledby="up_gsel_l"></select></div><input id="up_group" maxlength="80" placeholder="Type the new group name" hidden>
 <label>Quotation name<input id="up_name" maxlength="80" placeholder="e.g. Torrent Power - CCTV AMC"></label>
 <label>Quotation no.<input id="up_no" maxlength="60"></label>
 <label>Total amount (Rs, incl. GST)<input id="up_amt" type="number" min="0" step="any"></label>
