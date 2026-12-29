@@ -281,7 +281,7 @@ const row=(a,c='')=>`<tr class="${c}">${a}</tr>`,blank=row('<td></td>'.repeat(10
 const full=(t,c='')=>row(`<td colspan="10" class="${c}">${t}</td>`);
 const mk=L=>L.map((it,i)=>{const a=money(it.q*it.s),b=money(it.q*it.v);return row(`<td class="c">${i+1}</td><td style="white-space:pre-line">${esc(it.d)}</td><td class="c num" data-c="2">${esc(String(it.q))}</td><td class="c num" data-c="3">${esc(it.u??'Nos')}</td>`+[+it.s,a,+it.v,b,a+b].map((n,j)=>`<td data-c="${j+4}" class="num ${n?'r':'c'}">${j<4&&n?money(n).toLocaleString('en-IN',{minimumFractionDigits:2,maximumFractionDigits:2}):f(n)}</td>`).join('')+`<td>${esc(it.r)}</td>`).replace('<tr class="">','<tr class="it">')}).join('');
 const amt=v=>money(v).toLocaleString('en-IN',{minimumFractionDigits:2,maximumFractionDigits:2});
-const sum=(l,v,k='')=>row(`${'<td></td>'.repeat(6)}<td colspan="2" class="r ${k}">${l}</td><td class="r num ${k}" data-c="8">${amt(v)}</td><td></td>`,'tl'+(k?'':' sh'));
+const sum=(l,v,k='')=>row(`<td colspan="8" class="r ${k}">${l}</td><td class="r num ${k}" data-c="8">${amt(v)}</td><td></td>`,'tl'+(k?'':' sh'));
 const totals=L=>{const t=L.reduce((a,it)=>a+money(it.q*it.s)+money(it.q*it.v),0),g=Math.round(t*S.gst/100);return sum('Total (INR)',t)+sum('GST @ '+esc(S.gst)+'% Extra',g)+sum('Final Amount (INR)',t+g,'fa')};
 const items=mk(S.items);
 const lines=S.info.split('\n'),web=lines.pop();
