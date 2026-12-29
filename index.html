@@ -64,7 +64,7 @@ body:not(.in) main{display:none}
 #login .pw #eye{color:#14213d;display:flex;align-items:center;justify-content:center;position:absolute;right:2px;top:50%;transform:translateY(-50%);width:42px;margin:0;padding:6px;border:0;background:none;font-size:18px}
 #lmsg,#hmsg{color:#b3261e;font-size:14px;min-height:18px;margin:6px 0 0}
 #bar{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px;flex-wrap:wrap}
-#foot{display:flex;justify-content:space-between;align-items:center;gap:8px}
+#foot{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:6px}#foot button{padding-left:10px;padding-right:10px;white-space:nowrap}
 #who{font-size:14px}
 .tr{display:flex;gap:8px;align-items:flex-start;margin-top:8px}
 .tr .tn{flex:0 0 28px;height:28px;margin-top:6px;border-radius:50%;background:var(--blue,#2f5597);color:#fff;font-size:13px;font-weight:700;display:flex;align-items:center;justify-content:center}
@@ -212,9 +212,8 @@ button:disabled{opacity:.55;cursor:not-allowed;transform:none;filter:grayscale(.
 <button id="cp">Update password</button><p id="pmsg" role="status" style="font-size:14px"></p></details>
 <label><input type="checkbox" id="cov" checked style="width:auto"> Include the 3 cover pages</label>
 <button id="dl">Download PDF</button>
-<button id="savebtn" type="button">Save to History</button>
 <div id="msg" role="status"></div>
-<div id="foot"><button id="reset">Reset all</button><button id="out">Logout</button></div>
+<div id="foot"><button id="savebtn" type="button">Save to History</button><button id="reset">Reset all</button><button id="out">Logout</button></div>
 </section>
 <div id="view"><div id="scale"><div class="sheet" id="sheet"></div></div></div>
 </main>
@@ -660,6 +659,9 @@ m.textContent=(ok?ok+' added to History. ':'')+(bad?bad+' failed: '+why:'');
 if(ok){['#up_file','#up_name','#up_no','#up_amt'].forEach(i=>$(i).value='');loadHist()}
 };
 const buildPayload=()=>({S:Object.assign({},S,{logo:''}),label:(S.label||'').trim(),group:(S.group||'').trim(),no:S.no,to:S.to,total:totalOf(S),by:me&&me.email});
+const idKey=x=>String(x||'').toLowerCase().replace(/^\s*m\/s\.?/,'').replace(/[\s.]+/g,'');
+const changed=(a,b)=>!!idKey(a)&&idKey(a)!==idKey(b);
+const otherQuote=(d,p)=>changed(d.to||(d.S&&d.S.to),p.to)||changed(d.no||(d.S&&d.S.no),p.no);
 async function saveQuote(){
 await ensure();
 const payload=buildPayload();
@@ -671,18 +673,19 @@ const u=await SB.from('quotes').update({data:payload}).eq('id',srcOld).select('i
 if(!u.error&&u.data&&u.data.length){r=u;replaced=true;savedSig=sigS()}
 }
 if(!replaced&&!srcOld&&srcSave&&savedSig===sigS()){$('#msg').textContent='PDF is ready. This version is already saved in History.';return}
-if(!replaced)r=await SB.from('quotes').insert({data:payload});
+if(!replaced){r=await SB.from('quotes').insert({data:payload}).select('id');if(!r.error&&r.data&&r.data[0]){srcSave=r.data[0].id;savedSig=sigS()}}
 srcOld=null;
 $('#msg').textContent=r.error?'PDF is ready, but it could not be saved to History.':(replaced?'PDF is ready. The old record in History was updated.':'PDF is ready and saved to History.');
-if(!r.error)loadHist();
+if(!r.error)await loadHist();
 }
 async function saveOnly(){
 const m=$('#msg'),b=$('#savebtn');b.disabled=true;m.textContent='Saving...';
 try{
 await ensure();
 const payload=buildPayload();
-if(srcSave){
-const old=hist.find(x=>String(x.id)===String(srcSave));
+const old=srcSave?hist.find(x=>String(x.id)===String(srcSave)):null;
+const fresh=!srcSave||(!srcOld&&!!old&&otherQuote(old.data,payload));
+if(!fresh){
 if(old&&(old.data.file||old.data.origFile))payload.origFile=old.data.file||old.data.origFile;
 const u=await SB.from('quotes').update({data:payload}).eq('id',srcSave).select('id');
 if(u.error||!u.data||!u.data.length){m.textContent='Could not save: you do not have permission to change this record.';return}
@@ -692,7 +695,7 @@ if(r.error){m.textContent='Could not save to History.';return}
 if(r.data&&r.data[0])srcSave=r.data[0].id;
 }
 srcOld=null;savedSig=sigS();
-m.textContent='Saved to History.';
+m.textContent=fresh&&old?'Saved as a new record. The earlier quotation is unchanged.':'Saved to History.';
 await loadHist();
 }catch(e){m.textContent='Could not save to History.'}
 finally{b.disabled=false}
