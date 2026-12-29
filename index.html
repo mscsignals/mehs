@@ -194,7 +194,7 @@ button:disabled{opacity:.55;cursor:not-allowed;transform:none;filter:grayscale(.
 <div id="more"></div>
 <button id="addsec" type="button" style="display:block">+ Add another proposal section</button>
 <label>GST %<input type="number" data-k="gst"></label><p id="tot" style="font-weight:700"></p></details>
-<details><summary>Terms &amp; conditions (auto-numbered)</summary><div id="terms"></div><button id="addt" type="button">+ Add point</button> <button id="tplb" type="button" aria-expanded="false">Templates</button><div id="tpll" hidden></div></details>
+<details id="tplsec"><summary>Terms &amp; conditions</summary><div id="tpll"></div></details>
 <details open><summary>History</summary>
 <input id="hq" placeholder="Search by name, number, customer or user" style="margin-top:8px">
 <div id="hbar" style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:8px"><label style="margin:0;display:flex;gap:6px;align-items:center"><input type="checkbox" id="hall" style="width:auto"> Select all</label><button id="hdl" style="margin:0" disabled>Download selected (0)</button></div>
@@ -267,13 +267,9 @@ const money=n=>n?Math.round(n*100)/100:0, f=n=>n?money(n).toLocaleString('en-IN'
 function dateText(v){if(!v)return'';const d=new Date(v+'T00:00'),n=d.getDate(),x=[,'st','nd','rd'][n%10>3||~~(n%100/10)==1?0:n%10]||'th';return String(n).padStart(2,'0')+x+' '+d.toLocaleString('en-GB',{month:'short'})+' '+d.getFullYear()}
 const grow=t=>{t.style.height='auto';t.style.height=t.scrollHeight+'px'};
 function termRow(v){const d=document.createElement('div');d.className='tr';d.innerHTML='<span class="tn"></span><textarea rows="1" aria-label="Term"></textarea><button type="button" class="tx" aria-label="Remove point">&times;</button>';const t=d.querySelector('textarea');t.value=v;return d}
-function termsNum(){document.querySelectorAll('#terms .tn').forEach((n,i)=>n.textContent=i+1);document.querySelectorAll('#terms textarea').forEach(grow)}
-function termsSync(){S.terms=[...document.querySelectorAll('#terms textarea')].map(t=>t.value.replace(/\n/g,' ')).join('\n');draw()}
-function termsRender(){const b=$('#terms');b.innerHTML='';String(S.terms||'').split('\n').filter(x=>x.trim()).forEach(x=>b.appendChild(termRow(x)));termsNum()}
 function form(){
 document.querySelectorAll('[data-k]').forEach(e=>e.value=S[e.dataset.k]);
 gpFill($('#gsel'),S.group||'',$('#gnew'));
-termsRender();
 const itemsHtml=L=>L.map((it,i)=>`<div class="item" data-i="${i}"><label>Description ${i+1}<textarea data-f="d" rows="2">${esc(it.d)}</textarea></label><div class="two">${[['q','Qty'],['u','UOM'],['s','Supply rate'],['v','Service rate']].map(([k,l])=>`<label>${l}<input ${k==='u'?'maxlength="12"':'type="number" inputmode="decimal"'} data-f="${k}" value="${esc(k==='u'?it.u??'Nos':it[k])}"></label>`).join('')}</div><label>Remarks<input data-f="r" value="${esc(it.r)}"></label>${L.length>1?'<button data-del>Remove item</button>':''}</div>`).join('');
 $('#items').innerHTML=itemsHtml(S.items);
 $('#more').innerHTML=S.more.map((m,k)=>`<div class="sec" data-s="${k}"><h3 style="margin:14px 0 0;font-size:15px;border-top:2px solid var(--line);padding-top:10px;display:flex;justify-content:space-between;align-items:center">Section ${k+2}<button type="button" data-rmsec style="margin:0;padding:4px 10px">Remove section</button></h3><label>Heading bar<input data-st value="${esc(m.title)}"></label><div data-list="${k}">${itemsHtml(m.items)}</div><button type="button" data-addl>+ Add line</button></div>`).join('');
@@ -808,7 +804,6 @@ const tplText=()=>tplRows().map(t=>t.value.replace(/\n/g,' ').trim()).filter(Boo
 function tplNum(){document.querySelectorAll('#tm_rows .tn').forEach((n,i)=>n.textContent=i+1);tplRows().forEach(grow)}
 function tplAdd(v,after){const r=termRow(v);after?after.after(r):$('#tm_rows').appendChild(r);tplNum();return r}
 const tplErr=e=>/term_templates|schema cache/i.test(e.message)?'Templates table is missing. Run term_templates.sql once in Supabase.':'Error: '+e.message;
-function tplToggle(open){$('#tpll').hidden=!open;$('#tplb').setAttribute('aria-expanded',open)}
 async function tplLoad(){
 const box=$('#tpll');box.textContent='Loading...';
 const r=await SB.from('term_templates').select('id,name,terms').order('name');
@@ -825,7 +820,7 @@ const L=String((t?t.terms:S.terms)||'').split('\n').filter(x=>x.trim());(L.lengt
 $('#tm_name').focus();
 }
 const tplClose=()=>{$('#tm').hidden=true};
-$('#tplb').onclick=()=>{const open=$('#tpll').hidden;tplToggle(open);if(open)tplLoad()};
+$('#tplsec').addEventListener('toggle',()=>{if($('#tplsec').open)tplLoad()});
 $('#tm_add').onclick=()=>tplAdd('').querySelector('textarea').focus();
 $('#tm_rows').addEventListener('input',e=>grow(e.target));
 $('#tm_rows').addEventListener('click',e=>{const x=e.target.closest('.tx');if(x){x.parentNode.remove();tplNum()}});
@@ -849,13 +844,7 @@ const r=await SB.from('term_templates').delete().eq('id',tplId).select();
 if(r.error||!r.data.length){$('#tm_msg').textContent=r.error?tplErr(r.error):'Could not delete.';return}
 tplClose();tplLoad();
 };
-$('#tm_use').onclick=()=>{const t=tplText();if(!t){$('#tm_msg').textContent='Add at least one point.';return}S.terms=t;termsRender();draw();tplClose();tplToggle(false)};
-$('#addt').onclick=()=>{const r=termRow('');$('#terms').appendChild(r);termsNum();r.querySelector('textarea').focus();termsSync()};
-$('#terms').addEventListener('input',e=>{grow(e.target);termsSync()});
-$('#terms').addEventListener('click',e=>{const x=e.target.closest('.tx');if(x){x.parentNode.remove();termsNum();termsSync()}});
-$('#terms').addEventListener('keydown',e=>{const t=e.target;if(t.tagName!=='TEXTAREA')return;
-if(e.key==='Enter'){e.preventDefault();const r=termRow('');t.parentNode.after(r);termsNum();r.querySelector('textarea').focus();termsSync()}
-else if(e.key==='Backspace'&&!t.value&&document.querySelectorAll('#terms .tr').length>1){e.preventDefault();const prev=t.parentNode.previousElementSibling||t.parentNode.nextElementSibling;t.parentNode.remove();termsNum();termsSync();if(prev)prev.querySelector('textarea').focus()}});
+$('#tm_use').onclick=()=>{const t=tplText();if(!t){$('#tm_msg').textContent='Add at least one point.';return}S.terms=t;draw();tplClose()};
 $('#eye').onclick=()=>{const p=$('#lp'),show=p.type==='password';p.type=show?'text':'password';$('#eye').innerHTML=show?SLASH:EYE;$('#eye').setAttribute('aria-label',show?'Hide password':'Show password');$('#eye').setAttribute('aria-pressed',show)};
 $('#lf').onsubmit=async e=>{
 e.preventDefault();
@@ -871,7 +860,7 @@ async function doLogout(reason){
 try{await SB.auth.signOut()}catch(e){}
 try{localStorage.removeItem(KEY);localStorage.removeItem('lastActive')}catch(e){}
 S=structuredClone(DEF);srcOld=null;srcSave=null;me=null;isAdmin=false;hist=[];sel.clear();lastSess=null;
-$('#idle').hidden=true;tplClose();tplToggle(false);tplList=[];
+$('#idle').hidden=true;tplClose();$('#tplsec').open=false;tplList=[];
 document.body.classList.remove('in');form();
 $('#lmsg').textContent=reason||'';capNew();
 }
