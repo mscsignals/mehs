@@ -246,21 +246,22 @@ function form(){
 document.querySelectorAll('[data-k]').forEach(e=>e.value=S[e.dataset.k]);
 gpFill($('#gsel'),S.group||'',$('#gnew'));
 termsRender();
-const itemsHtml=L=>L.map((it,i)=>`<div class="item" data-i="${i}"><label>Description ${i+1}<textarea data-f="d" rows="2">${esc(it.d)}</textarea></label><div class="two">${[['q','Qty'],['s','Supply rate'],['v','Service rate']].map(([k,l])=>`<label>${l}<input type="number" inputmode="decimal" data-f="${k}" value="${esc(it[k])}"></label>`).join('')}</div><label>Remarks<input data-f="r" value="${esc(it.r)}"></label>${L.length>1?'<button data-del>Remove item</button>':''}</div>`).join('');
+const itemsHtml=L=>L.map((it,i)=>`<div class="item" data-i="${i}"><label>Description ${i+1}<textarea data-f="d" rows="2">${esc(it.d)}</textarea></label><div class="two">${[['q','Qty'],['u','UOM'],['s','Supply rate'],['v','Service rate']].map(([k,l])=>`<label>${l}<input ${k==='u'?'maxlength="12"':'type="number" inputmode="decimal"'} data-f="${k}" value="${esc(k==='u'?it.u??'Nos':it[k])}"></label>`).join('')}</div><label>Remarks<input data-f="r" value="${esc(it.r)}"></label>${L.length>1?'<button data-del>Remove item</button>':''}</div>`).join('');
 $('#items').innerHTML=itemsHtml(S.items);
 $('#more').innerHTML=S.more.map((m,k)=>`<div class="sec" data-s="${k}"><h3 style="margin:14px 0 0;font-size:15px;border-top:2px solid var(--line);padding-top:10px;display:flex;justify-content:space-between;align-items:center">Section ${k+2}<button type="button" data-rmsec style="margin:0;padding:4px 10px">Remove section</button></h3><label>Heading bar<input data-st value="${esc(m.title)}"></label><div data-list="${k}">${itemsHtml(m.items)}</div><button type="button" data-addl>+ Add line</button></div>`).join('');
 $('#h1t').hidden=!S.more.length;
 }
 function draw(){
 const all=allItems(S),total=all.reduce((t,it)=>t+money(it.q*it.s)+money(it.q*it.v),0),gst=Math.round(total*S.gst/100);
-$('#tot').textContent=`Amount: ₹${money(total).toLocaleString('en-IN')} | GST: ₹${gst.toLocaleString('en-IN')} | Total: ₹${money(total+gst).toLocaleString('en-IN')}`;
+$('#tot').textContent=S.more.length?[S.items,...S.more.map(m=>m.items)].map((L,i)=>`Section ${i+1}: ₹${secTotal(L,S.gst).toLocaleString('en-IN')}`).join(' | ')+' (incl. GST)':`Amount: ₹${money(total).toLocaleString('en-IN')} | GST: ₹${gst.toLocaleString('en-IN')} | Total: ₹${money(total+gst).toLocaleString('en-IN')}`;
 const W=[40,310,38,40,58,58,58,66,98,56],cols='<colgroup>'+W.map(w=>`<col style="width:${w}px">`).join('')+'</colgroup>';
 const row=(a,c='')=>`<tr class="${c}">${a}</tr>`,blank=row('<td></td>'.repeat(10));
 const full=(t,c='')=>row(`<td colspan="10" class="${c}">${t}</td>`);
-const mk=L=>L.map((it,i)=>{const a=money(it.q*it.s),b=money(it.q*it.v);return row(`<td class="c">${i+1}</td><td>${esc(it.d)}</td><td class="c num" data-c="2">${esc(String(it.q))}</td><td class="c">Nos</td>`+[+it.s,a,+it.v,b,a+b].map((n,j)=>`<td data-c="${j+4}" class="num ${n?'r':'c'}">${j<4&&n?money(n).toLocaleString('en-IN',{minimumFractionDigits:2,maximumFractionDigits:2}):f(n)}</td>`).join('')+`<td>${esc(it.r)}</td>`).replace('<tr class="">','<tr class="it">')}).join('');
-const items=mk(S.items);
-const second=S.more.map(m=>row('<td colspan="10" class="c">'+esc(m.title)+'</td>','b sh')+mk(m.items)+blank).join('');
+const mk=L=>L.map((it,i)=>{const a=money(it.q*it.s),b=money(it.q*it.v);return row(`<td class="c">${i+1}</td><td style="white-space:pre-line">${esc(it.d)}</td><td class="c num" data-c="2">${esc(String(it.q))}</td><td class="c num" data-c="3">${esc(it.u??'Nos')}</td>`+[+it.s,a,+it.v,b,a+b].map((n,j)=>`<td data-c="${j+4}" class="num ${n?'r':'c'}">${j<4&&n?money(n).toLocaleString('en-IN',{minimumFractionDigits:2,maximumFractionDigits:2}):f(n)}</td>`).join('')+`<td>${esc(it.r)}</td>`).replace('<tr class="">','<tr class="it">')}).join('');
 const sum=(l,v,c)=>row(`<td colspan="8" class="r">${l}</td><td class="r num" data-c="8">${money(v).toLocaleString('en-IN')}</td><td></td>`,c);
+const totals=L=>{const t=L.reduce((a,it)=>a+money(it.q*it.s)+money(it.q*it.v),0),g=Math.round(t*S.gst/100);return sum(S.more.length?'Total':'',t,'b sh')+sum('GST '+esc(S.gst)+'%',g,'g sh')+sum(S.more.length?'Total After Taxes':'Grand Total After Taxes',t+g,'b')};
+const items=mk(S.items);
+const second=S.more.map(m=>row('<td colspan="10" class="c">'+esc(m.title)+'</td>','b sh')+mk(m.items)+blank+totals(m.items)).join('');
 const lines=S.info.split('\n'),web=lines.pop();
 const toTxt=/^\s*m\/?s\b/i.test(S.to)?esc(S.to):'<b>M/S</b> '+esc(S.to);
 const introL=S.intro.split('\n'),introH=introL.map((l,i)=>i===0&&/^dear\b/i.test(l.trim())?'<b>'+esc(l)+'</b>':esc(l)).join('<br>');
@@ -274,8 +275,8 @@ ${row('<td colspan="10" class="c">'+esc(S.title)+'</td>','b sh')}
 <tr><th>Unit Rate</th><th>Amount</th><th>Unit Rate</th><th>Amount</th><th>Total Amount</th></tr>
 ${items}
 ${blank}
+${totals(S.items)}
 ${second}
-${sum('',total,'b sh')}${sum('GST '+esc(S.gst)+'%',gst,'g sh')}${sum('Grand Total After Taxes',total+gst,'b')}
 ${row('<td colspan="10" class="pad"><b>Terms &amp; Conditions :</b></td>','sh')}
 ${S.terms.split('\n').filter(t=>t.trim()).map((t,i)=>row(`<td class="c">${i+1}</td><td colspan="9" class="pad" style="padding-top:3px;padding-bottom:3px;line-height:17px">${esc(t)}</td>`)).join('')}
 ${full('')}
@@ -434,7 +435,8 @@ $('#hdl').onclick=()=>dlHist([...sel]);
 $('#hall').onchange=e=>{shown.forEach(h=>e.target.checked?sel.add(String(h.id)):sel.delete(String(h.id)));showHist()};
 $('#hl').onchange=e=>{const g=e.target.dataset.selg;if(g!=null){shown.filter(h=>GKEY(h)===g).forEach(h=>e.target.checked?sel.add(String(h.id)):sel.delete(String(h.id)));showHist();return}const id=e.target.dataset.sel;if(id==null)return;e.target.checked?sel.add(id):sel.delete(id);updSel()};
 async function ensure(){const {data}=await SB.auth.getSession();if(!data.session&&lastSess)await SB.auth.setSession({access_token:lastSess.access_token,refresh_token:lastSess.refresh_token})}
-const totalOf=s=>{const t=allItems(s).reduce((a,it)=>a+money(it.q*it.s)+money(it.q*it.v),0);return t+Math.round(t*s.gst/100)};
+const secTotal=(L,g)=>{const t=L.reduce((a,it)=>a+money(it.q*it.s)+money(it.q*it.v),0);return t+Math.round(t*g/100)};
+const totalOf=s=>[s.items,...(s.more||[]).map(m=>m.items)].reduce((a,L)=>a+secTotal(L,s.gst),0);
 async function enter(user){
 me=user;
 const r=await SB.from('admins').select('user_id').eq('user_id',user.id).maybeSingle();
@@ -558,7 +560,7 @@ const start=lines.findIndex(l=>/^Quotation No/i.test(l.t));
 if(start<0)return null;
 const R={},num=x=>x==='-'?'':String(parseFloat(String(x).replace(/,/g,''))||'');
 for(const i of lines[start].its){let m;if(m=i.s.match(/Quotation No\s*:?\s*(.*)$/i))R.no=m[1].trim();else if(m=i.s.match(/^Date\s*:?\s*(.*)$/i)){const d=m[1].match(/(\d+)\w*\s+([A-Za-z]{3})\w*\s+(\d{4})/);if(d){const mo='jan feb mar apr may jun jul aug sep oct nov dec'.split(' ').indexOf(d[2].toLowerCase());if(mo>=0)R.date=d[3]+'-'+String(mo+1).padStart(2,'0')+'-'+String(+d[1]).padStart(2,'0')}}}
-const rowRe=/^(\d+)\s+(.*?)\s*(\d+(?:\.\d+)?)\s+([A-Za-z.]+)\s+(-|[\d,]+(?:\.\d+)?)\s+(-|[\d,]+(?:\.\d+)?)\s+(-|[\d,]+(?:\.\d+)?)\s+(-|[\d,]+(?:\.\d+)?)\s+(-|[\d,]+(?:\.\d+)?)(?:\s+(.*))?$/;
+const rowRe=/^(\d+)\s+(.*?)\s*(\d+(?:\.\d+)?)\s+(?:([A-Za-z.]+)\s+)?(-|[\d,]+(?:\.\d+)?)\s+(-|[\d,]+(?:\.\d+)?)\s+(-|[\d,]+(?:\.\d+)?)\s+(-|[\d,]+(?:\.\d+)?)\s+(-|[\d,]+(?:\.\d+)?)(?:\s+(.*))?$/;
 let phase='to',lastKey=null,intro=[],sections=[],rows=[],frags=[],tnums=[],tfrags=[],terms=false;
 const sec=()=>{if(!sections.length)sections.push({title:null,rows:[]});return sections[sections.length-1]};
 for(let k=start+1;k<lines.length;k++){
@@ -583,9 +585,10 @@ continue}
 if(isHdr(l)){phase='table';continue}
 const g=t.match(/^GST\s*(\d+(?:\.\d+)?)\s*%/i);
 if(g){R.gst=+g[1];phase='totals';continue}
-if(phase==='totals'||/^Grand Total/i.test(t))continue;
+if(/^(Grand )?Total/i.test(t))continue;
+if(phase==='totals'&&!(l.its.length===1&&l.x0>150&&!/^[\d,.\-]+$/.test(t)))continue;
 const m=l.x0<120&&t.match(rowRe);
-if(m&&phase!=='intro'){phase='table';sec().rows.push({gy:l.gy,d:m[2].trim(),q:m[3],s:num(m[5]),v:num(m[7])});rows.push(sec().rows[sec().rows.length-1]);continue}
+if(m&&phase!=='intro'){phase='table';sec().rows.push({gy:l.gy,d:m[2].trim(),q:m[3],u:m[4]||'',s:num(m[5]),v:num(m[7])});rows.push(sec().rows[sec().rows.length-1]);continue}
 if(l.its.length===1&&l.x0>150&&!/^[\d,.\-]+$/.test(t)){
 phase='table';
 if(sections.length===1&&sections[0].title===null&&!sections[0].rows.length)sections[0].title=t;else sections.push({title:t,rows:[]});
@@ -595,9 +598,10 @@ if(phase==='table'&&l.x0<=150)frags.push({gy:l.gy,t});
 }
 // attach wrapped description lines to the nearest row
 const parts=new Map();rows.forEach(r=>parts.set(r,r.d?[{gy:r.gy,t:r.d}]:[]));
-frags.forEach(f=>{let best=null,bd=31;rows.forEach(r=>{const d=Math.abs(r.gy-f.gy);if(d<bd){bd=d;best=r}});if(best)parts.get(best).push(f)});
-rows.forEach(r=>{r.d=parts.get(r).sort((a,b)=>a.gy-b.gy).map(p=>p.t).join(' ').trim()});
-const mkItems=rs=>{const it=rs.filter(r=>r.d||r.s||r.v).map(r=>({d:r.d,q:parseFloat(r.q)||1,s:r.s,v:r.v}));return it.length?it:[{d:'',q:1,s:'',v:''}]};
+frags.sort((a,b)=>a.gy-b.gy);
+let fk=0;rows.slice().sort((a,b)=>a.gy-b.gy).forEach(r=>{const top=fk<frags.length&&frags[fk].gy<r.gy-2&&r.gy-frags[fk].gy<300?frags[fk].gy:r.gy,low=r.gy+(r.gy-top)+4;while(fk<frags.length&&frags[fk].gy<=low)parts.get(r).push(frags[fk++])});
+rows.forEach(r=>{r.d=parts.get(r).sort((a,b)=>a.gy-b.gy).reduce((d,p)=>d?d+(/^\u2022/.test(p.t)?'\n':' ')+p.t:p.t,'').trim()});
+const mkItems=rs=>{const it=rs.filter(r=>r.d||r.s||r.v).map(r=>({d:r.d,q:parseFloat(r.q)||1,u:r.u,s:r.s,v:r.v}));return it.length?it:[{d:'',q:1,s:'',v:''}]};
 if(!sections.length&&!tnums.length&&R.gst==null)return null;
 if(sections.length){R.title=sections[0].title||undefined;R.items=mkItems(sections[0].rows);R.more=sections.slice(1).map(s=>({title:s.title||'',items:mkItems(s.rows)}))}
 if(intro.length)R.intro=intro.join('\n');
@@ -605,6 +609,42 @@ if(tnums.length){const tp=tnums.map(n=>[]);tfrags.forEach(f=>{let b=-1,bd=31;tnu
 R.terms=tp.map(a=>a.sort((x,y)=>x.gy-y.gy).map(p=>p.t).join(' ').trim()).filter(Boolean)}
 return R}
 
+// other formats: find rows by qty x rate = amount, a "Total" line ends each section
+function parseOtherPdf(pages){
+const num=x=>parseFloat(String(x).replace(/,/g,'')),N='[\\d,]+(?:\\.\\d+)?';
+const tail=new RegExp('^(.*?)\\s*(?:\\b(Nos?\\.?|Lot|License|Set|Each|Mtr|Meter|Units?|Pcs|Job|LS|Year|Month|RMT)\\s+)?('+N+')\\s+('+N+')\\s+('+N+')$','i');
+const SVC=/service|install|commission|maintenance|\bC?AMC\b|training/i,R={},secs=[];let warn=false;
+pages.forEach(its=>{
+const L=[];its.filter(i=>i.s.trim()).sort((a,b)=>b.y-a.y||a.x-b.x).forEach(i=>{const c=L[L.length-1];if(c&&Math.abs(c.y-i.y)<=2.5)c.a.push(i);else L.push({y:i.y,a:[i]})});
+let on=false,descX=null,heads=[],frags=[],rows=[];
+const close=total=>{
+let k=0;rows.forEach((r,n)=>{const mine=[];const top=k<frags.length&&frags[k].y>r.y+2?frags[k].y:r.y,low=r.y-(top-r.y)-3;
+while(k<frags.length&&(frags[k].y>=low||n===rows.length-1))mine.push(frags[k++]);
+if(r.t)mine.push({y:r.y,t:r.t});
+r.d=mine.sort((a,b)=>b.y-a.y).reduce((d,f)=>d?d+(/^\u2022/.test(f.t)?'\n':' ')+f.t:f.t,'')});
+if(rows.length){const items=rows.map(r=>{const sv=SVC.test(r.head)||(!/supply/i.test(r.head)&&SVC.test(r.d));return{d:r.d,q:r.q,u:r.u,s:sv?'':String(r.rate),v:sv?String(r.rate):''}});
+if(total&&Math.abs(rows.reduce((a,r)=>a+r.q*r.rate,0)-total)>1)warn=true;
+secs.push({title:heads.join(' / ')||'Proposal',items})}
+heads=[];frags=[];rows=[];on=false};
+L.forEach(l=>{l.a.sort((a,b)=>a.x-b.x);let a=l.a,t=a.map(i=>i.s.trim()).join(' ').replace(/\s+/g,' ').trim(),m;
+if(!R.no&&(m=t.match(/(?:Quotation|Quote|Ref)\.?\s*(?:No|#)\.?\s*:?\s*([\w\/-]+)/i)))R.no=m[1];
+if(!R.date&&(m=t.match(/Date\s*:?\s*(\d{1,2})[-\/.](\d{1,2})[-\/.](\d{4})/i)))R.date=m[3]+'-'+m[2].padStart(2,'0')+'-'+m[1].padStart(2,'0');
+if(m=t.match(/GST\s*@?\s*(\d+(?:\.\d+)?)\s*%/i))R.gst=+m[1];
+if(!R.to&&/billed to|^to\b|buyer|customer/i.test(t))R.wantTo=true;
+else if(R.wantTo&&!R.to){R.to=a[0].s.trim();delete R.wantTo}
+if(/(description|particulars)/i.test(t)&&/(qty|quantity)/i.test(t)){on=true;const h=a.find(i=>/description|particulars/i.test(i.s));descX=h?h.x:0;return}
+if(!on)return;
+if(/^(sub\s*)?total\b/i.test(t)){m=t.match(new RegExp(N+'$'));close(m?num(m[0]):0);return}
+let serial=false;if(a.length&&/^\d{1,3}\.?$/.test(a[0].s.trim())&&a[0].x<descX){a=a.slice(1);serial=true;t=a.map(i=>i.s.trim()).join(' ').replace(/\s+/g,' ').trim()}
+if(!t)return;
+m=t.match(tail);
+if(m&&Math.abs(num(m[3])*num(m[4])-num(m[5]))<=1){rows.push({y:l.y,t:m[1].trim(),u:m[2]||'',q:num(m[3]),rate:num(m[4]),head:heads[heads.length-1]||''});return}
+if(!serial&&a.length===1&&a[0].x>descX+20&&t===t.toUpperCase()){heads.push(t);return}
+frags.push({y:l.y,t})});
+if(rows.length)close(0)});
+delete R.wantTo;
+if(!secs.length)return null;
+R.title=secs[0].title;R.items=secs[0].items;R.more=secs.slice(1);R.warn=warn;return R}
 let pdfjsP=null;
 function loadPdfJs(){if(window.pdfjsLib)return Promise.resolve();
 return pdfjsP||(pdfjsP=new Promise((ok,no)=>{const sc=document.createElement('script');sc.src='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js';
@@ -614,7 +654,8 @@ async function readQuotePdf(blob){
 await loadPdfJs();
 const doc=await pdfjsLib.getDocument({data:new Uint8Array(await blob.arrayBuffer())}).promise,pages=[];
 for(let p=1;p<=doc.numPages;p++){const tc=await (await doc.getPage(p)).getTextContent();pages.push(tc.items.map(i=>({s:i.str,x:i.transform[4],y:i.transform[5],w:i.width})))}
-return parseQuotePdf(pages)}
+const own=pages.some(p=>/Looking forward|Supply\s*\+\s*Service/i.test(p.map(i=>i.s).join(' ')));
+return own?parseQuotePdf(pages):parseOtherPdf(pages)}
 async function openOld(id){
 const h=hist.find(x=>String(x.id)===String(id));if(!h)return;const d=h.data,m=$('#msg');
 S=migrate(Object.assign(structuredClone(DEF),{label:d.label||'',no:d.no||'',to:d.to||'',group:d.group||'',date:d.date||DEF.date}));
@@ -635,7 +676,7 @@ if(P.intro&&n(P.intro)!==n(DEF.intro))o.intro=P.intro;
 if(P.terms&&P.terms.length){const dt=DEF.terms.split('\n');o.terms=P.terms.map(t=>dt.find(x=>n(x)===n(t))||t).join('\n')}
 S=migrate(Object.assign(S,o));form();draw();
 const t=totalOf(S);
-m.textContent='Old quotation read from its PDF.'+(d.total&&Math.abs(t-d.total)>1?' Warning: the total here is Rs '+money(t).toLocaleString('en-IN')+' but the old record says Rs '+money(d.total).toLocaleString('en-IN')+'. Please check the items.':'')+tail;
+m.textContent='Old quotation read from its PDF.'+(P.warn?' Warning: a section total does not match its items.':'')+(d.total&&Math.abs(t-d.total)>1?' Warning: the total here is Rs '+money(t).toLocaleString('en-IN')+' but the old record says Rs '+money(d.total).toLocaleString('en-IN')+'. Please check the items.':'')+tail;
 }
 async function dlOrig(id){
 const h=hist.find(x=>String(x.id)===String(id)),f=h&&h.data.origFile;if(!f)return;
