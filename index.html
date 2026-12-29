@@ -448,7 +448,7 @@ await ensure();
 $('#hmsg').textContent='';
 const r=await SB.from('quotes').select('id,owner,data,created_at').order('created_at',{ascending:false}).limit(500);
 if(r.error){$('#hmsg').textContent='Could not load history.';return}
-hist=r.data;showHist();
+hist=r.data;const ids=new Set(hist.map(h=>String(h.id)));sel.forEach(id=>{if(!ids.has(id))sel.delete(id)});showHist();
 }
 const BUCKET='quote-files',openG=new Set();let srcOld=null,srcSave=null,savedSig='';const sigS=()=>JSON.stringify(Object.assign({},S,{logo:''}));
 function groupsList(){try{return [...new Set(hist.map(GKEY).filter(g=>g!=='Ungrouped'))].sort((a,b)=>a.localeCompare(b,undefined,{sensitivity:'base'}))}catch(e){return []}}
@@ -739,7 +739,7 @@ if(d){
 if(delArmed!==d){delArmed=d;e.target.textContent='Sure? Tap again';return}
 delArmed=null;
 const r=await SB.from('quotes').delete().eq('id',d).select();
-if(r.error||!r.data.length)$('#hmsg').textContent='Could not delete.';else loadHist();
+if(r.error||!r.data.length)$('#hmsg').textContent='Could not delete.';else{sel.delete(String(d));if(String(srcSave)===String(d))srcSave=null;if(String(srcOld)===String(d))srcOld=null;savedSig='';loadHist()}
 }};
 $('#capr').onclick=capNew;capNew();
 $('#addt').onclick=()=>{const r=termRow('');$('#terms').appendChild(r);termsNum();r.querySelector('textarea').focus();termsSync()};
