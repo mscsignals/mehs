@@ -145,6 +145,12 @@ button:disabled{opacity:.55;cursor:not-allowed;transform:none;filter:grayscale(.
 }
 @media (prefers-reduced-motion:reduce){.modal,.mbox{animation:none!important}button,details{transition:none!important}}
 </style>
+<div id="tm" class="modal" hidden role="dialog" aria-modal="true" aria-labelledby="tm_t"><div class="mbox" style="width:min(640px,100%);max-height:90vh;overflow:auto">
+<h3 id="tm_t">Terms template</h3>
+<label>Template name<input id="tm_name" maxlength="80" placeholder="e.g. Torrent Power - AMC"></label>
+<div id="tm_rows"></div><button id="tm_add" type="button">+ Add point</button>
+<p id="tm_msg" role="status"></p>
+<div class="mact" style="flex-wrap:wrap"><button id="tm_del" type="button" style="margin-right:auto">Delete</button><button id="tm_cancel" type="button">Close</button><button id="tm_save" type="button">Save template</button><button id="tm_use" type="button" class="pri">Use in quotation</button></div></div></div>
 <div id="gm" class="modal" hidden role="dialog" aria-modal="true" aria-labelledby="gm_t"><div class="mbox">
 <h3 id="gm_t">Edit details</h3><p id="gm_sub"></p>
 <label>Quotation name<input id="gm_name" maxlength="80" placeholder="e.g. Torrent Power - CCTV AMC"></label>
@@ -188,7 +194,7 @@ button:disabled{opacity:.55;cursor:not-allowed;transform:none;filter:grayscale(.
 <div id="more"></div>
 <button id="addsec" type="button" style="display:block">+ Add another proposal section</button>
 <label>GST %<input type="number" data-k="gst"></label><p id="tot" style="font-weight:700"></p></details>
-<details><summary>Terms &amp; conditions (auto-numbered)</summary><div id="terms"></div><button id="addt" type="button">+ Add point</button></details>
+<details><summary>Terms &amp; conditions (auto-numbered)</summary><div id="terms"></div><button id="addt" type="button">+ Add point</button> <button id="tplb" type="button" aria-expanded="false">Templates</button><div id="tpll" hidden></div></details>
 <details open><summary>History</summary>
 <input id="hq" placeholder="Search by name, number, customer or user" style="margin-top:8px">
 <div id="hbar" style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:8px"><label style="margin:0;display:flex;gap:6px;align-items:center"><input type="checkbox" id="hall" style="width:auto"> Select all</label><button id="hdl" style="margin:0" disabled>Download selected (0)</button></div>
@@ -795,6 +801,55 @@ delArmed=null;
 const r=await SB.from('quotes').delete().eq('id',d).select();
 if(r.error||!r.data.length)$('#hmsg').textContent='Could not delete.';else{sel.delete(String(d));if(String(srcSave)===String(d))srcSave=null;if(String(srcOld)===String(d))srcOld=null;savedSig='';loadHist()}
 }};
+// Terms & Conditions templates (Supabase table: term_templates)
+let tplList=[],tplId=null,tplArmed=false;
+const tplRows=()=>[...document.querySelectorAll('#tm_rows textarea')];
+const tplText=()=>tplRows().map(t=>t.value.replace(/\n/g,' ').trim()).filter(Boolean).join('\n');
+function tplNum(){document.querySelectorAll('#tm_rows .tn').forEach((n,i)=>n.textContent=i+1);tplRows().forEach(grow)}
+function tplAdd(v,after){const r=termRow(v);after?after.after(r):$('#tm_rows').appendChild(r);tplNum();return r}
+const tplErr=e=>/term_templates|schema cache/i.test(e.message)?'Templates table is missing. Run term_templates.sql once in Supabase.':'Error: '+e.message;
+function tplToggle(open){$('#tpll').hidden=!open;$('#tplb').setAttribute('aria-expanded',open)}
+async function tplLoad(){
+const box=$('#tpll');box.textContent='Loading...';
+const r=await SB.from('term_templates').select('id,name,terms').order('name');
+if(r.error){box.textContent=tplErr(r.error);return}
+tplList=r.data;box.textContent='';
+const btn=(label,id)=>{const b=document.createElement('button');b.type='button';b.textContent=label;b.style.marginRight='8px';b.onclick=()=>tplOpen(id);box.appendChild(b)};
+tplList.forEach(t=>btn(t.name,t.id));btn('+ New template',null);
+}
+function tplOpen(id){
+const t=tplList.find(x=>x.id===id);tplId=t?t.id:null;tplArmed=false;
+$('#tm_name').value=t?t.name:'';$('#tm_msg').textContent=t?'':'Starts with the current quotation terms. Edit and save.';
+$('#tm_del').textContent='Delete';$('#tm_del').hidden=!t;$('#tm_rows').innerHTML='';$('#tm').hidden=false;
+const L=String((t?t.terms:S.terms)||'').split('\n').filter(x=>x.trim());(L.length?L:['']).forEach(x=>tplAdd(x));tplNum();
+$('#tm_name').focus();
+}
+const tplClose=()=>{$('#tm').hidden=true};
+$('#tplb').onclick=()=>{const open=$('#tpll').hidden;tplToggle(open);if(open)tplLoad()};
+$('#tm_add').onclick=()=>tplAdd('').querySelector('textarea').focus();
+$('#tm_rows').addEventListener('input',e=>grow(e.target));
+$('#tm_rows').addEventListener('click',e=>{const x=e.target.closest('.tx');if(x){x.parentNode.remove();tplNum()}});
+$('#tm_rows').addEventListener('keydown',e=>{if(e.target.tagName==='TEXTAREA'&&e.key==='Enter'){e.preventDefault();tplAdd('',e.target.parentNode).querySelector('textarea').focus()}});
+$('#tm_cancel').onclick=tplClose;
+addEventListener('keydown',e=>{if(e.key==='Escape')tplClose()});
+$('#tm_save').onclick=async()=>{
+const name=$('#tm_name').value.trim(),terms=tplText(),msg=$('#tm_msg'),b=$('#tm_save');
+if(!name||!terms){msg.textContent='Enter a template name and at least one point.';return}
+if(tplList.some(t=>t.id!==tplId&&t.name.toLowerCase()===name.toLowerCase())){msg.textContent='A template with this name already exists.';return}
+b.disabled=true;msg.textContent='Saving...';
+const q=SB.from('term_templates');
+const r=await(tplId?q.update({name,terms}).eq('id',tplId):q.insert({name,terms})).select();
+b.disabled=false;
+if(r.error||!r.data.length){msg.textContent=r.error?tplErr(r.error):'Could not save.';return}
+tplId=r.data[0].id;$('#tm_del').hidden=false;msg.textContent='Template saved.';tplLoad();
+};
+$('#tm_del').onclick=async()=>{
+if(!tplArmed){tplArmed=true;$('#tm_del').textContent='Sure? Tap again';return}
+const r=await SB.from('term_templates').delete().eq('id',tplId).select();
+if(r.error||!r.data.length){$('#tm_msg').textContent=r.error?tplErr(r.error):'Could not delete.';return}
+tplClose();tplLoad();
+};
+$('#tm_use').onclick=()=>{const t=tplText();if(!t){$('#tm_msg').textContent='Add at least one point.';return}S.terms=t;termsRender();draw();tplClose();tplToggle(false)};
 $('#addt').onclick=()=>{const r=termRow('');$('#terms').appendChild(r);termsNum();r.querySelector('textarea').focus();termsSync()};
 $('#terms').addEventListener('input',e=>{grow(e.target);termsSync()});
 $('#terms').addEventListener('click',e=>{const x=e.target.closest('.tx');if(x){x.parentNode.remove();termsNum();termsSync()}});
@@ -816,7 +871,7 @@ async function doLogout(reason){
 try{await SB.auth.signOut()}catch(e){}
 try{localStorage.removeItem(KEY);localStorage.removeItem('lastActive')}catch(e){}
 S=structuredClone(DEF);srcOld=null;srcSave=null;me=null;isAdmin=false;hist=[];sel.clear();lastSess=null;
-$('#idle').hidden=true;
+$('#idle').hidden=true;tplClose();tplToggle(false);tplList=[];
 document.body.classList.remove('in');form();
 $('#lmsg').textContent=reason||'';capNew();
 }
